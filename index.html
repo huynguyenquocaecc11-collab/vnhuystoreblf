@@ -532,6 +532,7 @@
               <button data-admtab="wheel" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-card text-slate-300">Sửa Vòng quay</button>
               <button data-admtab="voucher" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-card text-slate-300">Tạo Voucher</button>
               <button data-admtab="deposit" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-card text-slate-300">Duyệt Nạp tiền</button>
+              <button data-admtab="users" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-card text-slate-300">Khách hàng & Ban Acc</button>
               <button data-admtab="notice" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-card text-slate-300">Thông báo & Popup</button>
               <button data-admtab="sync" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-card text-slate-300">Firebase & Bảo mật (0đ)</button>
             </div>
@@ -686,6 +687,21 @@
               </h4>
               <div id="adm-neg-users-list" class="space-y-2 text-xs"></div>
             </div>
+          </div>
+
+          <!-- Admin Tab: Users & Ban Acc -->
+          <div id="adm-panel-users" class="hidden bg-card border border-purple-800/50 rounded-2xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-purple-900/50 pb-3">
+              <div>
+                <h3 class="font-bold text-base text-white flex items-center gap-2">
+                  <i data-lucide="shield-ban" class="w-5 h-5 text-rose-400"></i>
+                  Quản lý Khách hàng & Khóa Acc (Ban)
+                </h3>
+                <p class="text-xs text-purple-300 mt-0.5">Tài khoản âm số dư quá 48 giờ sẽ tự động bị khóa, hoặc Admin có thể khóa/mở khóa thủ công tại đây.</p>
+              </div>
+              <input id="adm-user-search" type="text" placeholder="Tìm tên tài khoản..." class="bg-void border border-purple-800 rounded-xl px-3 py-1.5 text-xs text-white w-48" />
+            </div>
+            <div id="adm-users-list" class="space-y-2.5 text-xs"></div>
           </div>
 
           <!-- Admin Tab: Admin Notice & Popup -->
@@ -985,6 +1001,7 @@ service cloud.firestore {
       depCode: Math.floor(1000 + Math.random() * 9000),
       wheelDeg: 0,
       isSpinning: false,
+      dismissedWarnings: [],
     };
 
     // --- SAFE STORAGE ---
@@ -1021,6 +1038,7 @@ service cloud.firestore {
           popupNotice: state.popupNotice,
           snowEnabled: state.snowEnabled,
           fbConfig: state.fbConfig,
+          dismissedWarnings: state.dismissedWarnings,
         };
         localStorage.setItem("huygameshop_v2", JSON.stringify(toSave));
       } catch (e) {}
@@ -1104,6 +1122,29 @@ service cloud.firestore {
       return Boolean(u.banned);
     }
 
+    function syncUserData(localU, uData, uid) {
+      Object.assign(localU, uData, { uid });
+      if (!uData.balanceWarning) delete localU.balanceWarning;
+      if (!uData.negativeSince) delete localU.negativeSince;
+      if (!uData.banned) {
+        delete localU.banned;
+        delete localU.banReason;
+        delete localU.bannedAt;
+      }
+    }
+
+    function syncActiveUserBalanceToFirebase(u) {
+      if (!u || !fbRtdb) return;
+      const uid = u.uid || (window.firebase && firebase.auth().currentUser ? firebase.auth().currentUser.uid : null);
+      if (!uid || String(uid).startsWith("local")) return;
+      const payload = {
+        balance: Number(u.balance || 0),
+        freeSpins: Number(u.freeSpins || 0)
+      };
+      if (Array.isArray(u.wonVouchers)) payload.wonVouchers = u.wonVouchers;
+      fbRtdb.ref("users/" + uid).update(payload).catch(() => {});
+    }
+
     function getActiveUser() {
       if (!state.currentUser) return null;
       return state.users.find(u => u.username === state.currentUser) || null;
@@ -1156,9 +1197,11 @@ service cloud.firestore {
           </div>
           <button id="btn-logout-user" class="px-3 py-2 rounded-xl bg-card border border-purple-800/60 text-xs font-bold text-rose-300 hover:bg-rose-500/20">Đăng xuất</button>
         `;
-        if (u.balanceWarning) {
+        const w = u.balanceWarning;
+        const wKey = w ? (w.depId || w.time || "warn") : null;
+        const isDismissed = wKey && Array.isArray(state.dismissedWarnings) && state.dismissedWarnings.includes(wKey);
+        if (w && !isDismissed) {
           negBanner.classList.remove("hidden");
-          const w = u.balanceWarning;
           const titleEl = document.getElementById("neg-banner-title");
           const descEl = document.getElementById("neg-banner-desc");
           if (isNeg) {
@@ -1740,6 +1783,7 @@ service cloud.firestore {
               if (newBal >= 0) {
                 await fbRtdb.ref("users/" + dep.uid + "/negativeSince").remove().catch(() => {});
                 await fbRtdb.ref("users/" + dep.uid + "/banned").remove().catch(() => {});
+                await fbRtdb.ref("users/" + dep.uid + "/balanceWarning").remove().catch(() => {});
               }
             }
           } catch (err) {
@@ -1754,6 +1798,7 @@ service cloud.firestore {
             delete usr.negativeSince;
             delete usr.banned;
             delete usr.banReason;
+            delete usr.balanceWarning;
           }
         }
         saveState();
@@ -1776,10 +1821,13 @@ service cloud.firestore {
                   <div class="font-bold text-white">${esc(u.username)} • <span class="text-rose-400">${fmt(u.balance)}</span></div>
                   <div class="text-[11px] text-slate-300">${esc(remTxt)}</div>
                 </div>
-                ${u.banned
-                  ? `<button class="adm-unban-user px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-extrabold" data-user="${esc(u.username)}">Mở khóa (Unban)</button>`
-                  : `<span class="px-2 py-1 rounded-lg bg-amber-500/20 text-amber-300 font-bold">Đang đếm 48h</span>`
-                }
+                <div class="flex items-center gap-2">
+                  ${u.banned
+                    ? `<button class="adm-unban-user px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-extrabold" data-user="${esc(u.username)}">Mở khóa (Unban)</button>`
+                    : `<span class="px-2 py-1 rounded-lg bg-amber-500/20 text-amber-300 font-bold">Đang đếm 48h</span>
+                       <button class="adm-ban-user px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-extrabold" data-user="${esc(u.username)}">Ban Acc</button>`
+                  }
+                </div>
               </div>
             `;
           }).join("");
@@ -1803,6 +1851,44 @@ service cloud.firestore {
           renderAll();
           toast(`Đã mở khóa tài khoản ${uname}!`, "success");
         }));
+        negBox.querySelectorAll(".adm-ban-user").forEach(b => b.addEventListener("click", () => adminBanUser(b.getAttribute("data-user"))));
+      }
+
+      // All users list in "Khách hàng & Ban Acc" tab
+      const usersBox = document.getElementById("adm-users-list");
+      if (usersBox) {
+        const q = (document.getElementById("adm-user-search")?.value || "").trim().toLowerCase();
+        const list = state.users.filter(u => !q || String(u.username || "").toLowerCase().includes(q) || String(u.phone || "").toLowerCase().includes(q));
+        usersBox.innerHTML = list.length === 0
+          ? `<p class="text-slate-400">Chưa có tài khoản khách hàng nào.</p>`
+          : list.map(u => {
+            checkAndApplyNegBan(u);
+            const isNeg = Number(u.balance || 0) < 0;
+            const statusText = u.banned
+              ? `<span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 font-bold">ĐÃ BAN</span>`
+              : isNeg
+              ? `<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">ÂM SỐ DƯ (${esc(getNegRemainingText(u))})</span>`
+              : `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">Hoạt động</span>`;
+            return `
+              <div class="p-3 rounded-xl bg-void/70 border ${u.banned ? "border-rose-500/60" : isNeg ? "border-amber-500/40" : "border-purple-900/50"} flex flex-wrap items-center justify-between gap-2">
+                <div class="space-y-0.5">
+                  <div class="font-bold text-white flex items-center gap-2">
+                    <span>${esc(u.username)}</span>
+                    ${statusText}
+                  </div>
+                  <div class="text-[11px] text-slate-400">Số dư: <strong class="${isNeg ? "text-rose-400" : "text-amber-400"}">${fmt(u.balance)}</strong>${u.phone ? " • " + esc(u.phone) : ""}</div>
+                </div>
+                <div class="flex items-center gap-2">
+                  ${u.banned
+                    ? `<button class="adm-unban-user px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-extrabold" data-user="${esc(u.username)}">Mở khóa (Unban)</button>`
+                    : `<button class="adm-ban-user px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-extrabold" data-user="${esc(u.username)}">Khóa Acc (Ban)</button>`
+                  }
+                </div>
+              </div>
+            `;
+          }).join("");
+        usersBox.querySelectorAll(".adm-ban-user").forEach(b => b.addEventListener("click", () => adminBanUser(b.getAttribute("data-user"))));
+        usersBox.querySelectorAll(".adm-unban-user").forEach(b => b.addEventListener("click", () => adminUnbanUser(b.getAttribute("data-user"))));
       }
 
       document.getElementById("adm-bar-input").value = state.noticeBar;
@@ -1854,6 +1940,44 @@ service cloud.firestore {
     }
 
     // --- EVENTS ---
+    async function adminBanUser(uname) {
+      const target = state.users.find(x => x.username === uname);
+      if (!target) return;
+      target.banned = true;
+      target.bannedAt = new Date().toLocaleString("vi-VN");
+      target.banReason = Number(target.balance || 0) < 0 ? "Âm số dư chưa nạp bù" : "Bị Admin khóa tài khoản";
+      if (fbRtdb && target.uid && !String(target.uid).startsWith("local")) {
+        await fbRtdb.ref("users/" + target.uid).update({
+          banned: true,
+          bannedAt: target.bannedAt,
+          banReason: target.banReason
+        }).catch(() => {});
+      }
+      saveState();
+      renderAll();
+      toast(`Đã khóa (Ban) tài khoản ${uname}!`, "info");
+    }
+
+    async function adminUnbanUser(uname) {
+      const target = state.users.find(x => x.username === uname);
+      if (!target) return;
+      delete target.banned;
+      delete target.banReason;
+      delete target.bannedAt;
+      if (Number(target.balance || 0) < 0) target.negativeSince = Date.now();
+      if (fbRtdb && target.uid && !String(target.uid).startsWith("local")) {
+        await fbRtdb.ref("users/" + target.uid).update({
+          banned: null,
+          banReason: null,
+          bannedAt: null,
+          negativeSince: Number(target.balance || 0) < 0 ? target.negativeSince : null
+        }).catch(() => {});
+      }
+      saveState();
+      renderAll();
+      toast(`Đã mở khóa tài khoản ${uname}!`, "success");
+    }
+
     function initEvents() {
       // Navigation
       document.querySelectorAll(".nav-item").forEach(b => b.addEventListener("click", () => switchView(b.getAttribute("data-nav"))));
@@ -1960,7 +2084,7 @@ service cloud.firestore {
             const userData = snap.val() || { username, phone: "", balance: 0, freeSpins: 0 };
             const existing = state.users.find(x => x.username === username);
             if (existing) {
-              Object.assign(existing, userData, { uid: cred.user.uid });
+              syncUserData(existing, userData, cred.user.uid);
             } else {
               state.users.push({ uid: cred.user.uid, ...userData, password });
             }
@@ -2009,8 +2133,10 @@ service cloud.firestore {
         const cost = Number(state.spinCost || 0);
         if ((u.freeSpins || 0) > 0) {
           u.freeSpins--;
+          syncActiveUserBalanceToFirebase(u);
         } else if (u.balance >= cost) {
           u.balance -= cost;
+          syncActiveUserBalanceToFirebase(u);
         } else {
           switchView("deposit");
           return toast(`Số dư không đủ ${fmt(cost)}, vui lòng nạp thêm!`, "error");
@@ -2046,6 +2172,7 @@ service cloud.firestore {
               u.wonVouchers.push({ code: wonCode, type: "percent", value: prize.percent || prize.val || 20 });
             }
           }
+          syncActiveUserBalanceToFirebase(u);
           state.wheelHistory.unshift({ user: u.username, prize: wonCode ? `${prize.label} (${wonCode})` : prize.label, time: new Date().toLocaleTimeString("vi-VN") });
           saveState();
           renderAll();
@@ -2082,12 +2209,20 @@ service cloud.firestore {
       document.getElementById("btn-dismiss-bal-warning").addEventListener("click", async () => {
         const u = getActiveUser();
         if (!u) return;
-        delete u.balanceWarning;
-        if (fbRtdb && u.uid && !String(u.uid).startsWith("local")) {
-          await fbRtdb.ref("users/" + u.uid + "/balanceWarning").remove().catch(() => {});
+        const w = u.balanceWarning;
+        const wKey = w ? (w.depId || w.time || "warn") : null;
+        if (wKey) {
+          if (!Array.isArray(state.dismissedWarnings)) state.dismissedWarnings = [];
+          if (!state.dismissedWarnings.includes(wKey)) state.dismissedWarnings.push(wKey);
         }
+        delete u.balanceWarning;
+        document.getElementById("negative-balance-banner").classList.add("hidden");
         saveState();
         renderAll();
+        const uid = u.uid || (window.firebase && firebase.auth().currentUser ? firebase.auth().currentUser.uid : null);
+        if (fbRtdb && uid && !String(uid).startsWith("local")) {
+          await fbRtdb.ref("users/" + uid + "/balanceWarning").remove().catch(() => {});
+        }
       });
 
       // Revoke deposit modal actions (Admin)
@@ -2122,18 +2257,21 @@ service cloud.firestore {
               revokedReason: reason,
               revokedAt: nowStr
             });
-            if (dep.uid && !String(dep.uid).startsWith("local")) {
-              const balSnap = await fbRtdb.ref("users/" + dep.uid + "/balance").once("value");
+            const usrMatch = state.users.find(u => u.username === dep.username);
+            const targetUid = (dep.uid && !String(dep.uid).startsWith("local")) ? dep.uid : (usrMatch && usrMatch.uid && !String(usrMatch.uid).startsWith("local") ? usrMatch.uid : null);
+            if (targetUid) {
+              const balSnap = await fbRtdb.ref("users/" + targetUid + "/balance").once("value");
               const curBal = Number(balSnap.val() || 0);
               const newBal = curBal - dep.amount;
-              await fbRtdb.ref("users/" + dep.uid + "/balance").set(newBal);
-              await fbRtdb.ref("users/" + dep.uid + "/balanceWarning").set(warningObj);
+              await fbRtdb.ref("users/" + targetUid + "/balance").set(newBal);
+              await fbRtdb.ref("users/" + targetUid + "/balanceWarning").set(warningObj);
               if (newBal < 0) {
-                const negSnap = await fbRtdb.ref("users/" + dep.uid + "/negativeSince").once("value");
+                const negSnap = await fbRtdb.ref("users/" + targetUid + "/negativeSince").once("value");
                 if (!negSnap.val()) {
-                  await fbRtdb.ref("users/" + dep.uid + "/negativeSince").set(Date.now());
+                  await fbRtdb.ref("users/" + targetUid + "/negativeSince").set(Date.now());
                 }
               }
+              if (usrMatch) usrMatch.balance = newBal;
             }
           } catch (err) {
             return toast("Lỗi thu hồi trên Firebase: " + err.message, "error");
@@ -2144,7 +2282,7 @@ service cloud.firestore {
         dep.revokedAt = nowStr;
         const usr = state.users.find(u => u.username === dep.username);
         if (usr) {
-          usr.balance = Number(usr.balance || 0) - dep.amount;
+          if (!fbRtdb) usr.balance = Number(usr.balance || 0) - dep.amount;
           usr.balanceWarning = warningObj;
           if (usr.balance < 0 && !usr.negativeSince) {
             usr.negativeSince = Date.now();
@@ -2292,6 +2430,7 @@ service cloud.firestore {
         }
 
         u.balance -= total;
+        syncActiveUserBalanceToFirebase(u);
         const orderItems = [];
         const uid = (fbRtdb && firebase.auth().currentUser) ? firebase.auth().currentUser.uid : null;
         for (const a of items) {
@@ -2345,6 +2484,8 @@ service cloud.firestore {
           toast("Sai email hoặc mật khẩu Admin trên Firebase Auth!", "error");
         }
       });
+      document.getElementById("adm-user-search").addEventListener("input", () => renderAdmin());
+
       document.getElementById("btn-admin-logout").addEventListener("click", async () => {
         try { if (window.firebase && firebase.apps.length) await firebase.auth().signOut(); } catch (e) {}
         state.adminLoggedIn = false;
@@ -2650,7 +2791,7 @@ service cloud.firestore {
               if (val) {
                 Object.entries(val).forEach(([uid, uData]) => {
                   const localU = state.users.find(x => x.username === uData.username);
-                  if (localU) Object.assign(localU, uData, { uid });
+                  if (localU) syncUserData(localU, uData, uid);
                   else state.users.push({ uid, ...uData });
                 });
                 saveState();
@@ -2679,7 +2820,7 @@ service cloud.firestore {
               const uData = snap.val();
               if (uData) {
                 const localU = state.users.find(x => x.username === uData.username);
-                if (localU) Object.assign(localU, uData, { uid: user.uid });
+                if (localU) syncUserData(localU, uData, user.uid);
                 else state.users.push({ uid: user.uid, ...uData });
                 state.currentUser = uData.username;
                 saveState();
