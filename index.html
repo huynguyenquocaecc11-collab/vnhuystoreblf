@@ -147,9 +147,9 @@
       </div>
 
       <div class="pt-3 mt-3 border-t border-purple-900/40">
-        <button data-nav="admin" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition text-amber-300 hover:bg-amber-500/10">
-          <i data-lucide="shield-alert" class="w-4 h-4"></i>
-          <span>Quản trị Admin</span>
+        <button data-nav="admin" class="nav-item w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl font-semibold transition text-amber-300 hover:bg-amber-500/10">
+          <span class="flex items-center gap-3"><i data-lucide="shield-alert" class="w-4 h-4"></i><span>Quản trị Admin</span></span>
+          <span id="adm-sidebar-dep-badge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black">0</span>
         </button>
       </div>
     </nav>
@@ -507,6 +507,28 @@
             <div id="hist-deposits-list" class="space-y-2.5 text-sm"></div>
           </div>
         </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div class="lg:col-span-2 bg-card border border-purple-800/50 rounded-2xl p-5 space-y-3">
+            <h3 class="font-bold text-base text-white flex items-center gap-2">
+              <i data-lucide="arrow-left-right" class="w-4 h-4 text-cyan-400"></i>
+              Biến động số dư (Nhật ký ví)
+            </h3>
+            <div id="hist-wallet-logs-list" class="space-y-2 text-xs max-h-80 overflow-y-auto pr-1"></div>
+          </div>
+          <div id="change-pass-card" class="hidden bg-card border border-purple-800/50 rounded-2xl p-5 space-y-3 h-fit">
+            <h3 class="font-bold text-base text-white flex items-center gap-2">
+              <i data-lucide="key-round" class="w-4 h-4 text-amber-400"></i>
+              Đổi mật khẩu tài khoản
+            </h3>
+            <form id="change-pass-form" class="space-y-2.5">
+              <input id="cp-old-pass" type="password" required placeholder="Mật khẩu hiện tại" class="w-full bg-void border border-purple-800 rounded-xl px-3 py-2 text-xs text-white" />
+              <input id="cp-new-pass" type="password" required minlength="6" placeholder="Mật khẩu mới (tối thiểu 6 ký tự)" class="w-full bg-void border border-purple-800 rounded-xl px-3 py-2 text-xs text-white" />
+              <input id="cp-confirm-pass" type="password" required minlength="6" placeholder="Nhập lại mật khẩu mới" class="w-full bg-void border border-purple-800 rounded-xl px-3 py-2 text-xs text-white" />
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs transition">Cập nhật mật khẩu</button>
+            </form>
+          </div>
+        </div>
       </section>
 
       <!-- VIEW: ADMIN PANEL -->
@@ -531,12 +553,36 @@
               <button data-admtab="cat" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-card text-slate-300">Danh mục</button>
               <button data-admtab="wheel" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-card text-slate-300">Sửa Vòng quay</button>
               <button data-admtab="voucher" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-card text-slate-300">Tạo Voucher</button>
-              <button data-admtab="deposit" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-card text-slate-300">Duyệt Nạp tiền</button>
+              <button data-admtab="deposit" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-card text-slate-300 inline-flex items-center gap-1.5">
+                <span>Duyệt Nạp tiền</span>
+                <span id="adm-tab-dep-badge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black">0</span>
+              </button>
               <button data-admtab="users" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-card text-slate-300">Khách hàng & Ban Acc</button>
               <button data-admtab="notice" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-card text-slate-300">Thông báo & Popup</button>
               <button data-admtab="sync" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-card text-slate-300">Firebase & Bảo mật (0đ)</button>
             </div>
             <button id="btn-admin-logout" class="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 text-xs font-bold">Thoát Admin</button>
+          </div>
+
+          <!-- Admin Revenue & Activity Stats -->
+          <div id="adm-stats-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="bg-card border border-emerald-500/30 rounded-2xl p-4">
+              <div class="text-[11px] text-slate-400 font-semibold">Tổng nạp đã duyệt</div>
+              <div id="stat-total-dep" class="text-lg sm:text-xl font-black text-emerald-400 mt-1">0đ</div>
+            </div>
+            <div class="bg-card border border-rose-500/30 rounded-2xl p-4">
+              <div class="text-[11px] text-slate-400 font-semibold">Tổng tiền đã thu hồi</div>
+              <div id="stat-total-revoked" class="text-lg sm:text-xl font-black text-rose-400 mt-1">0đ</div>
+            </div>
+            <div class="bg-card border border-cyan-500/30 rounded-2xl p-4">
+              <div class="text-[11px] text-slate-400 font-semibold">Acc đã bán / Kho</div>
+              <div id="stat-sold-acc" class="text-lg sm:text-xl font-black text-cyan-300 mt-1">0 / 0</div>
+              <div id="stat-sold-rev" class="text-[11px] text-slate-400 mt-0.5">Doanh thu: 0đ</div>
+            </div>
+            <div class="bg-card border border-amber-500/30 rounded-2xl p-4">
+              <div class="text-[11px] text-slate-400 font-semibold">Đơn nạp chờ duyệt</div>
+              <div id="stat-pending-dep" class="text-lg sm:text-xl font-black text-amber-400 mt-1">0</div>
+            </div>
           </div>
 
           <!-- Admin Tab: Accounts + Upload Image from Gallery + Ken Burns/Float -->
@@ -673,7 +719,8 @@
           <div id="adm-panel-deposit" class="hidden bg-card border border-purple-800/50 rounded-2xl p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-purple-900/50 pb-3">
               <h3 class="font-bold text-base text-white">Yêu cầu nạp tiền & Thẻ cào chờ duyệt</h3>
-              <div class="flex items-center gap-2 text-xs">
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <button id="btn-test-admin-bell" type="button" class="px-2.5 py-1 rounded-lg bg-amber-400/20 border border-amber-400/40 text-amber-300 font-bold hover:bg-amber-400/30">🔔 Bật/Test Chuông</button>
                 <span class="text-purple-300">Tỉ lệ nhận thẻ (%):</span>
                 <input id="adm-card-rate" type="number" min="10" max="100" class="w-16 bg-void border border-purple-800 rounded-lg px-2 py-1 text-white" />
                 <button id="btn-save-card-rate" type="button" class="px-3 py-1 rounded-lg bg-cyan-500 text-slate-950 font-bold">Lưu</button>
@@ -1002,6 +1049,7 @@ service cloud.firestore {
       wheelDeg: 0,
       isSpinning: false,
       dismissedWarnings: [],
+      walletLogs: [],
     };
 
     // --- SAFE STORAGE ---
@@ -1039,6 +1087,7 @@ service cloud.firestore {
           snowEnabled: state.snowEnabled,
           fbConfig: state.fbConfig,
           dismissedWarnings: state.dismissedWarnings,
+          walletLogs: state.walletLogs,
         };
         localStorage.setItem("huygameshop_v2", JSON.stringify(toSave));
       } catch (e) {}
@@ -1075,6 +1124,41 @@ service cloud.firestore {
       ta.select();
       try { document.execCommand("copy"); toast(`Đã copy ${label}: ${txt}`, "success"); } catch (e) {}
       ta.remove();
+    }
+
+    function addWalletLog(username, delta, title, detail = "") {
+      if (!username || !delta) return;
+      if (!Array.isArray(state.walletLogs)) state.walletLogs = [];
+      state.walletLogs.unshift({
+        id: "wl-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
+        username,
+        delta: Number(delta),
+        title,
+        detail,
+        time: new Date().toLocaleString("vi-VN")
+      });
+      if (state.walletLogs.length > 200) state.walletLogs.length = 200;
+    }
+
+    function playAdminBell() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        [880, 1174.66].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + i * 0.12);
+          gain.gain.setValueAtTime(0.18, now + i * 0.12);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.35);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.12);
+          osc.stop(now + i * 0.12 + 0.36);
+        });
+      } catch (e) {}
     }
 
     const NEG_BAN_MS = 48 * 60 * 60 * 1000;
@@ -1193,6 +1277,12 @@ service cloud.firestore {
       document.getElementById("dash-acc-count").textContent = state.accounts.filter(a => !a.sold).length;
       document.getElementById("dash-voucher-count").textContent = state.vouchers.length;
       document.getElementById("cart-badge").textContent = state.cart.length;
+      const pendingDepCount = state.deposits.filter(d => !d.approved && !d.rejected && !d.revoked).length;
+      const sbDepBadge = document.getElementById("adm-sidebar-dep-badge");
+      if (sbDepBadge) {
+        sbDepBadge.textContent = pendingDepCount;
+        sbDepBadge.classList.toggle("hidden", !(state.adminLoggedIn && pendingDepCount > 0));
+      }
 
       // Header user area, 48h negative balance ban check & warning banner
       const u = getActiveUser();
@@ -1502,6 +1592,65 @@ service cloud.firestore {
       dBox.innerHTML = myDeps.length === 0
         ? `<p class="text-slate-400 text-xs">Chưa có giao dịch nạp tiền.</p>`
         : myDeps.map(d => `<div class="p-3 rounded-xl bg-void/70 border ${d.revoked ? "border-rose-500/50" : "border-purple-900/50"} flex justify-between items-center gap-2 text-xs"><div><div class="font-bold text-white">${fmt(d.amount)} ${d.method === "card" ? `(${esc(d.cardType)} ${fmt(d.cardAmount)})` : ""}</div><div class="text-slate-400">${d.method === "card" ? `Seri: ${esc(d.cardSeri)}` : `ND: ${esc(d.note)}`}</div>${d.revoked && d.revokedReason ? `<div class="text-[11px] text-rose-300 mt-0.5">Lý do thu hồi: ${esc(d.revokedReason)}</div>` : ""}</div><span class="px-2 py-0.5 rounded font-bold shrink-0 ${d.revoked ? "bg-rose-500/20 text-rose-300" : d.rejected ? "bg-rose-500/20 text-rose-300" : d.approved ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">${d.revoked ? "Đã thu hồi" : d.rejected ? "Thẻ sai / Từ chối" : d.approved ? "Đã cộng tiền" : "Chờ duyệt"}</span></div>`).join("");
+
+      const cpCard = document.getElementById("change-pass-card");
+      if (cpCard) cpCard.classList.toggle("hidden", !u);
+
+      const wlBox = document.getElementById("hist-wallet-logs-list");
+      if (wlBox) {
+        if (!u) {
+          wlBox.innerHTML = `<p class="text-slate-400 text-xs">Vui lòng đăng nhập để xem biến động số dư.</p>`;
+        } else {
+          const logs = [];
+          (state.walletLogs || []).filter(l => l.username === u.username).forEach(l => logs.push(l));
+          myDeps.forEach(d => {
+            if (d.approved) {
+              logs.push({
+                id: "dep-add-" + d.id,
+                delta: Number(d.amount || 0),
+                title: d.method === "card" ? `Nạp thẻ ${d.cardType}` : "Nạp tiền Bank QR",
+                detail: d.method === "card" ? `Seri: ${d.cardSeri}` : (d.note || ""),
+                time: d.time || ""
+              });
+            }
+            if (d.revoked) {
+              logs.push({
+                id: "dep-rev-" + d.id,
+                delta: -Number(d.amount || 0),
+                title: "Thu hồi tiền nạp",
+                detail: d.revokedReason || "Phê duyệt nhầm",
+                time: d.revokedAt || d.time || ""
+              });
+            }
+          });
+          myOrders.forEach(o => {
+            const alreadyLogged = (state.walletLogs || []).some(l => l.username === u.username && l.detail && l.detail.includes(o.code));
+            if (!alreadyLogged && Number(o.total || 0) > 0) {
+              logs.push({
+                id: "ord-" + o.id,
+                delta: -Number(o.total || 0),
+                title: `Mua ${o.items ? o.items.length : 1} acc (${o.code})`,
+                detail: (o.items || []).map(i => i.code).join(", "),
+                time: ""
+              });
+            }
+          });
+          wlBox.innerHTML = logs.length === 0
+            ? `<p class="text-slate-400 text-xs">Chưa có biến động số dư nào.</p>`
+            : logs.map(l => {
+              const isPlus = Number(l.delta || 0) >= 0;
+              return `
+                <div class="p-2.5 rounded-xl bg-void/70 border border-purple-900/50 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="font-bold text-white truncate">${esc(l.title)}</div>
+                    <div class="text-[11px] text-slate-400 truncate">${esc(l.detail)}${l.time ? (l.detail ? " • " : "") + esc(l.time) : ""}</div>
+                  </div>
+                  <span class="font-black shrink-0 ${isPlus ? "text-emerald-400" : "text-rose-400"}">${isPlus ? "+" : ""}${fmt(l.delta)}</span>
+                </div>
+              `;
+            }).join("");
+        }
+      }
     }
 
     // --- CART & DETAIL ---
@@ -1580,9 +1729,31 @@ service cloud.firestore {
       document.querySelectorAll(".adm-tab-btn").forEach(b => {
         const t = b.getAttribute("data-admtab");
         const active = t === state.adminTab;
-        b.className = `adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold ${active ? "bg-fuchsia-600 text-white" : "bg-card text-slate-300"}`;
+        b.className = `adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold ${t === "deposit" ? "inline-flex items-center gap-1.5 " : ""}${active ? "bg-fuchsia-600 text-white" : "bg-card text-slate-300"}`;
         document.getElementById(`adm-panel-${t}`).classList.toggle("hidden", !active);
       });
+
+      // Update Admin revenue stats & pending deposit badge
+      const totalApprovedDep = state.deposits.filter(d => d.approved && !d.revoked).reduce((s, d) => s + Number(d.amount || 0), 0);
+      const totalRevokedDep = state.deposits.filter(d => d.revoked).reduce((s, d) => s + Number(d.amount || 0), 0);
+      const pendingDep = state.deposits.filter(d => !d.approved && !d.rejected && !d.revoked).length;
+      const soldAccs = state.accounts.filter(a => a.sold);
+      const soldRev = soldAccs.reduce((s, a) => s + Number(a.price || 0), 0);
+      const elStatDep = document.getElementById("stat-total-dep");
+      const elStatRev = document.getElementById("stat-total-revoked");
+      const elStatSold = document.getElementById("stat-sold-acc");
+      const elStatSoldRev = document.getElementById("stat-sold-rev");
+      const elStatPend = document.getElementById("stat-pending-dep");
+      const elTabBadge = document.getElementById("adm-tab-dep-badge");
+      if (elStatDep) elStatDep.textContent = fmt(totalApprovedDep);
+      if (elStatRev) elStatRev.textContent = fmt(totalRevokedDep);
+      if (elStatSold) elStatSold.textContent = `${soldAccs.length} / ${state.accounts.length}`;
+      if (elStatSoldRev) elStatSoldRev.textContent = `Doanh thu: ${fmt(soldRev)}`;
+      if (elStatPend) elStatPend.textContent = String(pendingDep);
+      if (elTabBadge) {
+        elTabBadge.textContent = String(pendingDep);
+        elTabBadge.classList.toggle("hidden", pendingDep === 0);
+      }
 
       // Sync adm-game select with state.categories
       const admGameSel = document.getElementById("adm-game");
@@ -2156,6 +2327,7 @@ service cloud.firestore {
           syncActiveUserBalanceToFirebase(u);
         } else if (u.balance >= cost) {
           u.balance -= cost;
+          addWalletLog(u.username, -cost, "Quay Vòng quay may mắn", "Phí 1 lượt quay");
           syncActiveUserBalanceToFirebase(u);
         } else {
           switchView("deposit");
@@ -2179,7 +2351,10 @@ service cloud.firestore {
         setTimeout(() => {
           state.isSpinning = false;
           const prize = state.wheelPrizes[idx];
-          if (prize.type === "money") u.balance += prize.val;
+          if (prize.type === "money") {
+            u.balance += prize.val;
+            addWalletLog(u.username, prize.val, "Trúng thưởng Vòng quay", prize.label);
+          }
           if (prize.type === "spin") u.freeSpins = (u.freeSpins || 0) + prize.val;
           let wonCode = null;
           if (prize.type === "voucher") {
@@ -2211,6 +2386,43 @@ service cloud.firestore {
           }
           toast(wonCode ? `Trúng ${prize.label} • Mã: ${wonCode}` : `Bạn đã trúng: ${prize.label}`, "success");
         }, 4600);
+      });
+
+      // Customer Change Password Form (Firebase Auth + Local)
+      document.getElementById("change-pass-form").addEventListener("submit", async e => {
+        e.preventDefault();
+        const u = getActiveUser();
+        if (!u) return toast("Vui lòng đăng nhập!", "error");
+        const oldPass = document.getElementById("cp-old-pass").value;
+        const newPass = document.getElementById("cp-new-pass").value;
+        const confirmPass = document.getElementById("cp-confirm-pass").value;
+        if (newPass.length < 6) return toast("Mật khẩu mới phải từ 6 ký tự trở lên!", "error");
+        if (newPass !== confirmPass) return toast("Mật khẩu nhập lại không khớp!", "error");
+        const cur = (window.firebase && firebase.apps.length) ? firebase.auth().currentUser : null;
+        if (cur && cur.email) {
+          try {
+            const cred = firebase.auth.EmailAuthProvider.credential(cur.email, oldPass);
+            await cur.reauthenticateWithCredential(cred);
+            await cur.updatePassword(newPass);
+          } catch (err) {
+            if (err.code === "auth/wrong-password" || err.code === "auth/invalid-credential") {
+              return toast("Mật khẩu hiện tại không đúng!", "error");
+            }
+            return toast("Lỗi đổi mật khẩu Firebase: " + err.message, "error");
+          }
+        } else if (u.password && u.password !== oldPass) {
+          return toast("Mật khẩu hiện tại không đúng!", "error");
+        }
+        u.password = newPass;
+        saveState();
+        e.target.reset();
+        toast("Đổi mật khẩu thành công!", "success");
+      });
+
+      // Test Admin Bell
+      document.getElementById("btn-test-admin-bell").addEventListener("click", () => {
+        playAdminBell();
+        toast("🔔 Đã bật âm thanh chuông báo đơn mới!", "info");
       });
 
       // Banned account logout button
@@ -2476,6 +2688,9 @@ service cloud.firestore {
           items: orderItems,
           total
         };
+        if (total > 0) {
+          addWalletLog(u.username, -total, `Mua ${orderItems.length} acc (${newOrder.code})`, orderItems.map(i => i.code).join(", "));
+        }
         state.orders.unshift(newOrder);
         if (uid) {
           fbRtdb.ref("orders/" + uid + "/" + newOrder.id).set(newOrder).catch(() => {});
@@ -2801,9 +3016,16 @@ service cloud.firestore {
               badge.className = "px-3 py-2 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-xs font-bold text-emerald-300";
             }
             // Admin listens to all deposits & users in real time
+            let prevPendingDeps = null;
             fbRtdb.ref("deposits").on("value", (snap) => {
               const val = snap.val();
               state.deposits = val ? Object.values(val).sort((a, b) => (b.id > a.id ? 1 : -1)) : [];
+              const pendingNow = state.deposits.filter(d => !d.approved && !d.rejected && !d.revoked).length;
+              if (prevPendingDeps !== null && pendingNow > prevPendingDeps) {
+                playAdminBell();
+                toast(`🔔 Có ${pendingNow - prevPendingDeps} đơn nạp tiền mới chờ duyệt!`, "info");
+              }
+              prevPendingDeps = pendingNow;
               saveState();
               renderAll();
             });
