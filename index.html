@@ -56,6 +56,19 @@
     .anim-float {
       animation: floatImg 4s ease-in-out infinite;
     }
+    @keyframes tickerMarquee {
+      0% { transform: translateX(100%); }
+      100% { transform: translateX(-100%); }
+    }
+    .ticker-marquee {
+      display: inline-block;
+      white-space: nowrap;
+      will-change: transform;
+      animation: tickerMarquee 18s linear infinite;
+    }
+    .ticker-marquee:hover {
+      animation-play-state: paused;
+    }
     .glow-purple {
       box-shadow: 0 0 28px -6px rgba(168, 85, 247, 0.45);
     }
@@ -88,18 +101,40 @@
   <!-- Toast Container -->
   <div id="toast-container" class="fixed top-4 right-4 z-[70] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
-  <!-- Floating Zalo & Contact Corner Widget (Bottom Right like reference) -->
-  <div class="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-2.5">
-    <a href="https://zalo.me/0975898089" target="_blank" rel="noopener noreferrer" class="group flex items-center gap-2 bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white pl-3 pr-4 py-2.5 rounded-full shadow-xl shadow-blue-600/35 border border-white/20 transition transform hover:scale-105">
-      <span class="relative flex h-7 w-7 items-center justify-center rounded-full bg-white text-blue-600 font-black text-xs">
-        Zalo
-        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-300 opacity-50"></span>
-      </span>
-      <div class="text-left leading-tight">
-        <div class="text-[10px] text-blue-100 font-medium">Hỗ trợ 24/7</div>
-        <div class="text-xs font-extrabold tracking-wide">0975.898.089</div>
-      </div>
-    </a>
+  <!-- Floating CSKH Corner Menu (Stickman Toggle -> Zalo & Messenger) -->
+  <div id="cskh-widget" class="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-2.5">
+    <div id="cskh-menu" class="hidden flex flex-col items-end gap-2.5 transition-all">
+      <a href="https://zalo.me/0975898089" target="_blank" rel="noopener noreferrer" title="Chat Zalo CSKH" class="group flex items-center gap-2">
+        <span class="px-2.5 py-1 rounded-full bg-panel/95 border border-cyan-500/40 text-cyan-200 text-[11px] font-bold shadow-lg">Zalo</span>
+        <span class="w-11 h-11 rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white flex items-center justify-center shadow-xl shadow-blue-600/35 border border-white/25 transition transform group-hover:scale-110">
+          <span class="font-black text-[11px] tracking-tight">Zalo</span>
+        </span>
+      </a>
+      <a href="https://www.facebook.com/share/1Gs8ELS3xc/" target="_blank" rel="noopener noreferrer" title="Chat Messenger / Facebook" class="group flex items-center gap-2">
+        <span class="px-2.5 py-1 rounded-full bg-panel/95 border border-fuchsia-500/40 text-fuchsia-200 text-[11px] font-bold shadow-lg">Messenger</span>
+        <span class="w-11 h-11 rounded-full bg-gradient-to-br from-blue-500 via-indigo-500 to-fuchsia-500 hover:brightness-110 text-white flex items-center justify-center shadow-xl shadow-fuchsia-600/35 border border-white/25 transition transform group-hover:scale-110">
+          <svg viewBox="0 0 24 24" class="w-5 h-5 fill-current" aria-hidden="true">
+            <path d="M12 2C6.48 2 2 6.14 2 11.26c0 2.91 1.45 5.5 3.72 7.2V22l3.4-1.87c.91.25 1.87.39 2.88.39 5.52 0 10-4.14 10-9.26S17.52 2 12 2zm1 12.47l-2.55-2.72-4.97 2.72 5.47-5.8 2.61 2.72 4.91-2.72-5.47 5.8z"/>
+          </svg>
+        </span>
+      </a>
+    </div>
+    <button id="btn-cskh-toggle" type="button" title="Hỗ trợ CSKH 24/7" aria-expanded="false" class="relative w-12 h-12 rounded-full bg-gradient-to-br from-fuchsia-600 to-purple-700 hover:from-fuchsia-500 hover:to-purple-600 text-white flex items-center justify-center shadow-xl shadow-fuchsia-600/40 border border-white/25 transition transform hover:scale-105">
+      <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-fuchsia-400 opacity-30 pointer-events-none"></span>
+      <!-- Letter H + Headset CSKH Icon -->
+      <svg viewBox="0 0 32 32" class="w-7 h-7" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <!-- Headset headband -->
+        <path d="M6.8 15.5a9.2 9.2 0 0 1 18.4 0" stroke="currentColor" stroke-width="2.4"/>
+        <!-- Earcups -->
+        <rect x="4.6" y="13.5" width="3.6" height="7.4" rx="1.8" fill="currentColor"/>
+        <rect x="23.8" y="13.5" width="3.6" height="7.4" rx="1.8" fill="currentColor"/>
+        <!-- Boom mic & pill capsule -->
+        <path d="M25.4 20.5c0 3.3-2.2 4.8-5.4 4.8" stroke="currentColor" stroke-width="2"/>
+        <rect x="14.2" y="23.7" width="5.6" height="3.2" rx="1.6" fill="currentColor"/>
+        <!-- Bold Letter H -->
+        <path d="M11.6 11.4v9.8M20.4 11.4v9.8M11.6 16.3h8.8" stroke="#fef08a" stroke-width="2.8"/>
+      </svg>
+    </button>
   </div>
 
   <!-- Sidebar (Desktop) & Drawer (Mobile) -->
@@ -127,6 +162,10 @@
       <button data-nav="shop" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition">
         <i data-lucide="gamepad-2" class="w-4 h-4"></i>
         <span>Kho Acc Game</span>
+      </button>
+      <button id="btn-sidebar-fav" type="button" class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl font-semibold transition text-slate-300 hover:bg-purple-900/40 hover:text-white">
+        <span class="flex items-center gap-3"><i data-lucide="heart" class="w-4 h-4 text-rose-400"></i><span>Acc đã yêu thích</span></span>
+        <span id="sidebar-fav-badge" class="hidden px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 text-[11px] font-black">0</span>
       </button>
       <button data-nav="wheel" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition">
         <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
@@ -283,6 +322,17 @@
           </div>
         </div>
 
+        <!-- Live Winner / Activity Ticker -->
+        <div class="rounded-2xl bg-card/90 border border-purple-800/50 px-4 py-2.5 flex items-center gap-3 overflow-hidden">
+          <span class="px-2 py-0.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[11px] font-black shrink-0 flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            VỪA GIAO DỊCH
+          </span>
+          <div class="flex-1 min-w-0 overflow-hidden">
+            <div id="live-winner-ticker" class="ticker-marquee text-xs text-purple-100 font-medium"></div>
+          </div>
+        </div>
+
         <!-- Category Cards (Click -> Auto switch to Shop Menu filtered to that category!) -->
         <div class="space-y-3">
           <div class="flex items-center justify-between">
@@ -314,6 +364,12 @@
               <option value="200to500">200k - 500k</option>
               <option value="500to1000">500k - 1 Triệu</option>
               <option value="over1000">Trên 1 Triệu</option>
+            </select>
+            <select id="shop-sort-select" class="bg-card border border-purple-800/60 rounded-xl px-3 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-fuchsia-400">
+              <option value="default">Mặc định</option>
+              <option value="price-asc">Giá: Thấp → Cao</option>
+              <option value="price-desc">Giá: Cao → Thấp</option>
+              <option value="fav">❤️ Yêu thích</option>
             </select>
           </div>
         </div>
@@ -592,7 +648,7 @@
           <!-- Admin Tab: Accounts + Upload Image from Gallery + Ken Burns/Float -->
           <div id="adm-panel-acc" class="grid grid-cols-1 lg:grid-cols-3 gap-5">
             <form id="adm-add-acc-form" novalidate class="lg:col-span-1 bg-card border border-purple-800/50 rounded-2xl p-5 space-y-3 h-fit">
-              <h3 class="font-bold text-base text-white">+ Đăng Acc Mới (Lấy ảnh từ máy)</h3>
+              <h3 id="adm-acc-form-title" class="font-bold text-base text-white">+ Đăng Acc Mới (Lấy ảnh từ máy)</h3>
               <select id="adm-game" class="w-full bg-void border border-purple-800 rounded-xl px-3 py-2 text-sm text-white">
                 <option value="Blox Fruits">Blox Fruits</option>
                 <option value="Liên Quân Mobile">Liên Quân Mobile</option>
@@ -608,23 +664,39 @@
               <input id="adm-title" type="text" required placeholder="Tiêu đề acc..." class="w-full bg-void border border-purple-800 rounded-xl px-3 py-2 text-sm text-white" />
               <div class="grid grid-cols-2 gap-2">
                 <input id="adm-price" type="number" required placeholder="Giá bán (đ)" class="bg-void border border-purple-800 rounded-xl px-3 py-2 text-sm text-white" />
+                <input id="adm-original-price" type="number" placeholder="Giá gốc gạch (tuỳ chọn)" class="bg-void border border-purple-800 rounded-xl px-3 py-2 text-sm text-white" />
+              </div>
+              <div class="grid grid-cols-2 gap-2 items-center">
                 <select id="adm-anim" class="bg-void border border-purple-800 rounded-xl px-3 py-2 text-sm text-white">
                   <option value="kenburns">Hiệu ứng Ken Burns</option>
                   <option value="float">Hiệu ứng Float</option>
                   <option value="none">Ảnh tĩnh</option>
                 </select>
+                <label class="flex items-center gap-2 px-3 py-2 rounded-xl bg-void border border-rose-500/40 text-xs font-bold text-rose-300 cursor-pointer">
+                  <input id="adm-flash-sale" type="checkbox" class="accent-rose-500" />
+                  <span>⚡ Flash Sale</span>
+                </label>
               </div>
+              <input id="adm-flash-hours" type="number" step="0.5" min="0" placeholder="Thời gian Flash Sale (giờ, VD: 2 hoặc 24 — trống = không giới hạn)" class="w-full bg-void border border-rose-500/30 rounded-xl px-3 py-2 text-xs text-white" />
               <div class="grid grid-cols-2 gap-2">
                 <input id="adm-acc-user" type="text" required placeholder="Tài khoản game" class="bg-void border border-emerald-700/60 rounded-xl px-3 py-2 text-sm text-white" />
                 <input id="adm-acc-pass" type="text" required placeholder="Mật khẩu game" class="bg-void border border-emerald-700/60 rounded-xl px-3 py-2 text-sm text-white" />
               </div>
               <div>
-                <label class="block text-xs text-purple-300 mb-1">Chọn ảnh từ thư viện máy:</label>
+                <label class="block text-xs text-purple-300 mb-1">Chọn ảnh chính từ thư viện máy:</label>
                 <input id="adm-img-file" type="file" accept="image/*" class="w-full text-xs text-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-fuchsia-600 file:text-white file:font-bold" />
                 <img id="adm-img-preview" src="" alt="Xem trước ảnh" class="hidden mt-2 w-full h-28 object-cover rounded-xl border border-fuchsia-500/40" />
               </div>
+              <div>
+                <label class="block text-xs text-purple-300 mb-1">Ảnh chi tiết thêm (chọn nhiều ảnh, tối đa 6):</label>
+                <input id="adm-extra-imgs" type="file" accept="image/*" multiple class="w-full text-xs text-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-purple-700 file:text-white file:font-bold" />
+                <div id="adm-extra-preview" class="hidden mt-2 grid grid-cols-4 gap-1.5"></div>
+              </div>
               <textarea id="adm-details" rows="2" required placeholder="Mô tả chi tiết..." class="w-full bg-void border border-purple-800 rounded-xl px-3 py-2 text-sm text-white"></textarea>
-              <button type="submit" class="w-full py-2.5 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white font-bold text-sm">Đăng lên Shop</button>
+              <div class="flex gap-2">
+                <button id="adm-acc-submit-btn" type="submit" class="flex-1 py-2.5 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white font-bold text-sm">Đăng lên Shop</button>
+                <button id="btn-cancel-edit-acc" type="button" class="hidden px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm">Hủy sửa</button>
+              </div>
             </form>
 
             <div class="lg:col-span-2 bg-card border border-purple-800/50 rounded-2xl p-5 overflow-x-auto">
@@ -691,6 +763,10 @@
                   <input id="prz-color" type="color" value="#7c3aed" class="w-full h-9 bg-void border border-purple-800 rounded-xl p-1 cursor-pointer" />
                 </div>
               </div>
+              <label class="flex items-center gap-2 px-3 py-2 rounded-xl bg-void border border-amber-500/40 text-xs font-bold text-amber-300 cursor-pointer">
+                <input id="prz-big-win" type="checkbox" class="accent-amber-400" />
+                <span>🏆 Đánh dấu Giải Lớn (Phát lên Bảng vàng)</span>
+              </label>
               <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-sm">+ Thêm vào Vòng Quay</button>
             </form>
             <div class="lg:col-span-2 bg-card border border-purple-800/50 rounded-2xl p-5 space-y-3">
@@ -788,6 +864,17 @@
               <button id="btn-save-fb" type="button" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs">Lưu & Kết nối Firebase</button>
               <button id="btn-push-fb" type="button" class="px-4 py-2 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white font-bold text-xs">Đẩy dữ liệu hiện tại lên Firebase</button>
               <span id="fb-status-badge" class="px-3 py-2 rounded-xl bg-void border border-purple-900 text-xs font-semibold text-slate-400">Chưa kết nối</span>
+            </div>
+            <div class="p-4 rounded-xl bg-void/70 border border-purple-900/60 space-y-2.5">
+              <div class="text-xs font-bold text-cyan-300">Sao lưu & Khôi phục dữ liệu Shop (Backup JSON)</div>
+              <p class="text-[11px] text-slate-400">Tải toàn bộ kho acc, danh mục, voucher, vòng quay & thông báo về máy để lưu trữ hoặc khôi phục lại bất cứ lúc nào.</p>
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="btn-export-backup" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition">⬇ Xuất file Backup (.json)</button>
+                <label class="px-3.5 py-2 rounded-xl bg-purple-700 hover:bg-purple-600 text-white font-bold text-xs cursor-pointer transition">
+                  ⬆ Nhập file Backup (.json)
+                  <input id="inp-import-backup" type="file" accept=".json,application/json" class="hidden" />
+                </label>
+              </div>
             </div>
             <div class="space-y-2 pt-2 border-t border-purple-900/50">
               <div class="flex items-center justify-between">
@@ -926,11 +1013,13 @@ service cloud.firestore {
   <!-- MODAL: Account Detail + Voucher Apply -->
   <div id="detail-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
     <div class="bg-card border border-purple-700/60 rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
-      <div class="relative h-48 overflow-hidden bg-void">
+      <div class="relative h-52 overflow-hidden bg-void">
         <img id="dtl-img" src="" alt="Preview" class="w-full h-full object-cover" />
+        <button id="dtl-fav-btn" type="button" title="Yêu thích" class="absolute top-3 left-3 w-8 h-8 rounded-full bg-black/70 text-white flex items-center justify-center text-sm border border-white/15 transition">♡</button>
         <button id="btn-close-detail" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/70 text-white flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
         <span id="dtl-code" class="absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-black/80 text-fuchsia-300 text-xs font-black"></span>
       </div>
+      <div id="dtl-thumbs" class="hidden px-4 pt-3 flex items-center gap-2 overflow-x-auto"></div>
       <div class="p-5 space-y-3">
         <div class="flex justify-between items-start gap-2">
           <div>
@@ -967,6 +1056,21 @@ service cloud.firestore {
           <strong id="cart-final-total" class="text-lg font-black text-amber-400">0đ</strong>
         </div>
         <button id="btn-checkout-wallet" class="w-full py-3 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white font-extrabold text-sm">Thanh toán bằng Số dư Ví</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DRAWER: Favorites List -->
+  <div id="fav-drawer" class="hidden fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm">
+    <div class="w-full max-w-md bg-panel border-l border-purple-800/60 h-full flex flex-col">
+      <div class="p-4 border-b border-purple-900/50 flex items-center justify-between">
+        <h3 class="font-bold text-base text-white flex items-center gap-2"><span class="text-rose-400">♥</span> Danh sách Acc đã yêu thích</h3>
+        <button id="btn-close-fav" type="button" class="p-1 text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="fav-items" class="flex-1 overflow-y-auto p-4 space-y-2.5"></div>
+      <div class="p-4 border-t border-purple-900/50 bg-void/80 flex gap-2">
+        <button id="btn-clear-fav" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">Xóa hết</button>
+        <button id="btn-fav-to-shop" type="button" class="flex-1 py-2.5 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white font-extrabold text-xs">Xem trên Kho Acc</button>
       </div>
     </div>
   </div>
@@ -1030,6 +1134,9 @@ service cloud.firestore {
       appliedVoucher: null,
       selectedCat: "Tất cả",
       priceFilter: "all",
+      sortBy: "default",
+      favorites: [],
+      editingAccId: null,
       searchQuery: "",
       currentPage: 1,
       perPage: 6,
@@ -1056,6 +1163,7 @@ service cloud.firestore {
       walletLogs: [],
       statsMonthKey: null,
       statsResetAt: 0,
+      publicFeed: [],
     };
 
     // --- SAFE STORAGE ---
@@ -1088,6 +1196,7 @@ service cloud.firestore {
           deposits: state.deposits,
           wheelHistory: state.wheelHistory,
           cart: state.cart,
+          favorites: state.favorites,
           noticeBar: state.noticeBar,
           popupNotice: state.popupNotice,
           snowEnabled: state.snowEnabled,
@@ -1096,6 +1205,7 @@ service cloud.firestore {
           walletLogs: state.walletLogs,
           statsMonthKey: state.statsMonthKey,
           statsResetAt: state.statsResetAt,
+          publicFeed: state.publicFeed,
         };
         localStorage.setItem("huygameshop_v2", JSON.stringify(toSave));
       } catch (e) {}
@@ -1103,6 +1213,47 @@ service cloud.firestore {
 
     // --- HELPERS ---
     const fmt = (n) => Number(n || 0).toLocaleString("vi-VN") + "đ";
+    const maskName = (name) => {
+      const s = String(name || "khach");
+      return s.length <= 3 ? s[0] + "***" : s.slice(0, 3) + "***";
+    };
+    const isFlashActive = (a) => Boolean(a && a.flashSale && (!a.flashEndAt || Date.now() < Number(a.flashEndAt)));
+    const getEffectivePrice = (a) => {
+      if (!a) return 0;
+      if (a.flashSale && a.flashEndAt && Date.now() >= Number(a.flashEndAt) && Number(a.originalPrice || 0) > Number(a.price || 0)) {
+        return Number(a.originalPrice);
+      }
+      return Number(a.price || 0);
+    };
+    const isBigWinPrize = (prize) => {
+      if (!prize || prize.type === "none") return false;
+      if (prize.bigWin) return true;
+      return prize.type === "money" && Number(prize.val || 0) >= 50000;
+    };
+
+    function pushPublicFeed(text, isBigWin = false) {
+      if (!text) return;
+      const item = {
+        id: "pf-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
+        text,
+        isBigWin: Boolean(isBigWin),
+        at: Date.now()
+      };
+      if (!Array.isArray(state.publicFeed)) state.publicFeed = [];
+      state.publicFeed.unshift(item);
+      if (state.publicFeed.length > 15) state.publicFeed.length = 15;
+      if (fbRtdb && window.firebase && firebase.auth().currentUser) {
+        fbRtdb.ref("public_feed/" + item.id).set(item).catch(() => {});
+      }
+    }
+
+    const formatCountdown = (endAt) => {
+      const rem = Math.max(0, Number(endAt) - Date.now());
+      const h = Math.floor(rem / 3600000);
+      const m = Math.floor((rem % 3600000) / 60000);
+      const s = Math.floor((rem % 60000) / 1000);
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    };
     const esc = (v) => String(v ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[ch]));
     const safeImg = (u) => { const str = String(u ?? "").trim(); return (/^(data:image\/|https?:\/\/|user_uploaded_files\/)/i.test(str) ? esc(str) : ""); };
 
@@ -1285,6 +1436,14 @@ service cloud.firestore {
       document.getElementById("dash-acc-count").textContent = state.accounts.filter(a => !a.sold).length;
       document.getElementById("dash-voucher-count").textContent = state.vouchers.length;
       document.getElementById("cart-badge").textContent = state.cart.length;
+      const validFavIds = Array.isArray(state.favorites)
+        ? state.favorites.filter(id => state.accounts.some(a => a.id === id))
+        : [];
+      const sbFavBadge = document.getElementById("sidebar-fav-badge");
+      if (sbFavBadge) {
+        sbFavBadge.textContent = validFavIds.length;
+        sbFavBadge.classList.toggle("hidden", validFavIds.length === 0);
+      }
       const pendingDepCount = state.deposits.filter(d => !d.approved && !d.rejected && !d.revoked).length;
       const sbDepBadge = document.getElementById("adm-sidebar-dep-badge");
       if (sbDepBadge) {
@@ -1350,6 +1509,22 @@ service cloud.firestore {
         });
       }
 
+      const tickerEl = document.getElementById("live-winner-ticker");
+      if (tickerEl) {
+        const feedItems = (state.publicFeed || []).map(f => f.text);
+        if (feedItems.length === 0) {
+          (state.wheelHistory || []).slice(0, 5).forEach(w => {
+            feedItems.push(`🎡 ${maskName(w.user)} vừa quay trúng ${w.prize}`);
+          });
+          (state.orders || []).slice(0, 5).forEach(o => {
+            feedItems.push(`🛒 ${maskName(o.username)} vừa mua đơn ${o.code} (${fmt(o.total)})`);
+          });
+        }
+        tickerEl.textContent = feedItems.length > 0
+          ? feedItems.join("   •   ")
+          : "🔥 Chào mừng đến HuyGameShop! Chúc bạn săn được acc VIP & quay trúng thưởng lớn hôm nay.";
+      }
+
       renderSidebarCategories();
       renderHomeCategories();
       renderShop();
@@ -1357,6 +1532,7 @@ service cloud.firestore {
       renderDepositInfo();
       renderHistory();
       renderCart();
+      renderFavoritesDrawer();
       renderAdmin();
 
       if (window.lucide) lucide.createIcons();
@@ -1429,6 +1605,18 @@ service cloud.firestore {
         return true;
       });
 
+      const sortSel = document.getElementById("shop-sort-select");
+      if (sortSel) sortSel.value = state.sortBy || "default";
+      if (state.sortBy === "fav") {
+        list = list.filter(a => Array.isArray(state.favorites) && state.favorites.includes(a.id));
+      }
+      if (state.sortBy === "price-asc") {
+        list.sort((a, b) => getEffectivePrice(a) - getEffectivePrice(b));
+      } else if (state.sortBy === "price-desc") {
+        list.sort((a, b) => getEffectivePrice(b) - getEffectivePrice(a));
+      } else {
+        list.sort((a, b) => (isFlashActive(b) ? 1 : 0) - (isFlashActive(a) ? 1 : 0));
+      }
       const totalPages = Math.max(1, Math.ceil(list.length / state.perPage));
       if (state.currentPage > totalPages) state.currentPage = totalPages;
       const start = (state.currentPage - 1) * state.perPage;
@@ -1443,13 +1631,17 @@ service cloud.firestore {
         empty.classList.add("hidden");
         grid.innerHTML = pageItems.map(a => {
           const animCls = a.anim === "kenburns" ? "anim-kenburns" : a.anim === "float" ? "anim-float" : "";
+          const flashOn = !a.sold && isFlashActive(a);
+          const effPrice = getEffectivePrice(a);
+          const showOrig = flashOn && a.originalPrice && Number(a.originalPrice) > effPrice;
           return `
-            <article class="rounded-2xl bg-card border border-purple-800/50 overflow-hidden flex flex-col card-lift ${a.sold ? "opacity-65" : ""}">
+            <article class="rounded-2xl bg-card border ${flashOn ? "border-rose-500/60" : "border-purple-800/50"} overflow-hidden flex flex-col card-lift ${a.sold ? "opacity-65" : ""}">
               <div class="relative aspect-[4/3] overflow-hidden bg-void cursor-pointer acc-open-dtl" data-id="${esc(a.id)}">
                 <img src="${safeImg(a.img)}" alt="${esc(a.title)}" class="w-full h-full object-cover ${animCls}" />
                 <div class="absolute inset-0 bg-gradient-to-t from-void via-transparent to-transparent"></div>
                 <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-black/75 text-fuchsia-300 text-xs font-black">${esc(a.code)}</span>
-                <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md text-[11px] font-bold ${a.sold ? "bg-slate-800 text-slate-300" : "bg-emerald-500/25 text-emerald-300 border border-emerald-500/40"}">${a.sold ? "ĐÃ BÁN" : "CÒN HÀNG"}</span>
+                <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md text-[11px] font-bold ${a.sold ? "bg-slate-800 text-slate-300" : flashOn ? "bg-rose-600 text-white shadow-lg" : "bg-emerald-500/25 text-emerald-300 border border-emerald-500/40"}">${a.sold ? "ĐÃ BÁN" : flashOn ? "⚡ FLASH SALE" : "CÒN HÀNG"}</span>
+                ${flashOn && a.flashEndAt ? `<span class="flash-countdown absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/85 border border-rose-500/50 text-rose-300 font-mono text-[11px] font-black" data-end="${Number(a.flashEndAt)}">⏱ ${formatCountdown(a.flashEndAt)}</span>` : ""}
                 <span class="absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded-md bg-purple-900/80 text-purple-200 text-[11px] font-semibold">${esc(a.game)} • ${esc(a.rank)}</span>
               </div>
               <div class="p-4 flex-1 flex flex-col justify-between gap-3">
@@ -1458,11 +1650,17 @@ service cloud.firestore {
                   <p class="text-xs text-slate-400 mt-1 line-clamp-2">${esc(a.details)}</p>
                 </div>
                 <div class="pt-2.5 border-t border-purple-900/50 flex items-center justify-between gap-2">
-                  <span class="text-base font-black text-amber-400">${fmt(a.price)}</span>
-                  ${a.sold
-                    ? `<button disabled class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-500 text-xs font-bold">Đã bán</button>`
-                    : `<button class="acc-add-btn px-3.5 py-1.5 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-xs font-bold" data-id="${esc(a.id)}">+ Giỏ hàng</button>`
-                  }
+                  <div class="flex flex-col leading-tight">
+                    ${showOrig ? `<span class="text-[11px] text-slate-400 line-through">${fmt(a.originalPrice)}</span>` : ""}
+                    <span class="text-base font-black ${flashOn ? "text-rose-400" : "text-amber-400"}">${fmt(effPrice)}</span>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" class="acc-fav-btn w-8 h-8 rounded-xl border ${Array.isArray(state.favorites) && state.favorites.includes(a.id) ? "bg-rose-500/20 border-rose-500/60 text-rose-400" : "bg-void/80 border-purple-800/60 text-slate-400 hover:text-rose-300"} flex items-center justify-center text-sm transition" data-id="${esc(a.id)}" title="Yêu thích">${Array.isArray(state.favorites) && state.favorites.includes(a.id) ? "♥" : "♡"}</button>
+                    ${a.sold
+                      ? `<button disabled class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-500 text-xs font-bold">Đã bán</button>`
+                      : `<button class="acc-add-btn px-3.5 py-1.5 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-xs font-bold" data-id="${esc(a.id)}">+ Giỏ hàng</button>`
+                    }
+                  </div>
                 </div>
               </div>
             </article>
@@ -1474,6 +1672,9 @@ service cloud.firestore {
         });
         grid.querySelectorAll(".acc-add-btn").forEach(el => {
           el.addEventListener("click", () => addToCart(el.getAttribute("data-id")));
+        });
+        grid.querySelectorAll(".acc-fav-btn").forEach(el => {
+          el.addEventListener("click", () => toggleFav(el.getAttribute("data-id")));
         });
       }
 
@@ -1584,16 +1785,27 @@ service cloud.firestore {
               <span class="text-amber-400">${fmt(o.total)}</span>
             </div>
             ${o.items.map(i => `
-              <div class="p-2.5 rounded-lg bg-card border border-purple-800/50 text-xs space-y-1">
+              <div class="p-2.5 rounded-lg bg-card border border-purple-800/50 text-xs space-y-1.5">
                 <div class="font-bold text-white">${esc(i.code)} ${i.title ? "• " + esc(i.title) : ""}</div>
-                <div class="flex items-center justify-between text-emerald-300">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-emerald-300">
                   <span>TK: <strong class="font-mono select-all">${esc(i.accUser || "Nhắn Zalo")}</strong></span>
                   <span>MK: <strong class="font-mono select-all">${esc(i.accPass || "0975898089")}</strong></span>
+                </div>
+                <div class="flex flex-wrap gap-1.5 pt-1">
+                  <button type="button" class="copy-acc-btn px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-[11px] font-bold" data-copy="${esc((i.accUser || "") + "|" + (i.accPass || ""))}">📋 Copy TK | MK</button>
+                  <a href="https://zalo.me/0975898089" target="_blank" rel="noopener noreferrer" class="report-acc-btn px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-[11px] font-bold" data-msg="${esc("Bảo hành đơn " + o.code + " - Acc " + i.code)}">🛠 Báo lỗi / Bảo hành</a>
                 </div>
               </div>
             `).join("")}
           </div>
         `).join("");
+
+      oBox.querySelectorAll(".copy-acc-btn").forEach(b => b.addEventListener("click", () => {
+        copyText(b.getAttribute("data-copy"), "TK | MK");
+      }));
+      oBox.querySelectorAll(".report-acc-btn").forEach(a => a.addEventListener("click", () => {
+        copyText(a.getAttribute("data-msg"), "Mã đơn bảo hành");
+      }));
 
       const dBox = document.getElementById("hist-deposits-list");
       const myDeps = u ? state.deposits.filter(d => d.username === u.username) : [];
@@ -1661,16 +1873,65 @@ service cloud.firestore {
       }
     }
 
-    // --- CART & DETAIL ---
+    // --- CART, FAVORITES & DETAIL ---
+    function updateDtlFavBtn(id) {
+      const btn = document.getElementById("dtl-fav-btn");
+      if (!btn) return;
+      const loved = Array.isArray(state.favorites) && state.favorites.includes(id);
+      btn.textContent = loved ? "♥" : "♡";
+      btn.className = `absolute top-3 left-3 w-8 h-8 rounded-full flex items-center justify-center text-sm border transition ${loved ? "bg-rose-600 text-white border-rose-400" : "bg-black/70 text-white border-white/15"}`;
+    }
+
+    function toggleFav(id) {
+      if (!id) return;
+      if (!Array.isArray(state.favorites)) state.favorites = [];
+      const idx = state.favorites.indexOf(id);
+      if (idx >= 0) {
+        state.favorites.splice(idx, 1);
+        toast("Đã bỏ khỏi danh sách yêu thích.", "info");
+      } else {
+        state.favorites.push(id);
+        toast("Đã lưu vào danh sách yêu thích ❤️", "success");
+      }
+      saveState();
+      renderAll();
+      if (state.detailId === id) updateDtlFavBtn(id);
+    }
+
     function openDetail(id) {
       const a = state.accounts.find(x => x.id === id);
       if (!a) return;
       state.detailId = id;
-      document.getElementById("dtl-img").src = a.img;
+      const gallery = [a.img, ...(Array.isArray(a.extraImgs) ? a.extraImgs : [])].filter(Boolean);
+      const dtlImg = document.getElementById("dtl-img");
+      dtlImg.src = safeImg(gallery[0] || a.img);
+      const thumbsBox = document.getElementById("dtl-thumbs");
+      if (gallery.length > 1) {
+        thumbsBox.classList.remove("hidden");
+        thumbsBox.innerHTML = gallery.map((src, idx) => `
+          <button type="button" class="dtl-thumb-btn shrink-0 w-14 h-11 rounded-lg overflow-hidden border-2 ${idx === 0 ? "border-fuchsia-400" : "border-purple-900/60 opacity-75 hover:opacity-100"}" data-idx="${idx}">
+            <img src="${safeImg(src)}" alt="Ảnh ${idx + 1}" class="w-full h-full object-cover" />
+          </button>
+        `).join("");
+        thumbsBox.querySelectorAll(".dtl-thumb-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const idx = Number(btn.getAttribute("data-idx"));
+            dtlImg.src = safeImg(gallery[idx] || gallery[0]);
+            thumbsBox.querySelectorAll(".dtl-thumb-btn").forEach(b => {
+              const active = Number(b.getAttribute("data-idx")) === idx;
+              b.className = `dtl-thumb-btn shrink-0 w-14 h-11 rounded-lg overflow-hidden border-2 ${active ? "border-fuchsia-400" : "border-purple-900/60 opacity-75 hover:opacity-100"}`;
+            });
+          });
+        });
+      } else {
+        thumbsBox.classList.add("hidden");
+        thumbsBox.innerHTML = "";
+      }
+      updateDtlFavBtn(id);
       document.getElementById("dtl-code").textContent = a.code;
       document.getElementById("dtl-game").textContent = `${a.game} • ${a.rank}`;
       document.getElementById("dtl-title").textContent = a.title;
-      document.getElementById("dtl-price").textContent = fmt(a.price);
+      document.getElementById("dtl-price").textContent = fmt(getEffectivePrice(a));
       document.getElementById("dtl-desc").textContent = a.details;
       document.getElementById("detail-modal").classList.remove("hidden");
     }
@@ -1688,6 +1949,52 @@ service cloud.firestore {
       }
     }
 
+    function renderFavoritesDrawer() {
+      const box = document.getElementById("fav-items");
+      if (!box) return;
+      const favList = (Array.isArray(state.favorites) ? state.favorites : [])
+        .map(id => state.accounts.find(a => a.id === id))
+        .filter(Boolean);
+      const clearBtn = document.getElementById("btn-clear-fav");
+      if (clearBtn) clearBtn.classList.toggle("hidden", favList.length === 0);
+      if (favList.length === 0) {
+        box.innerHTML = `<div class="text-center py-12 space-y-2"><div class="text-3xl text-rose-400/70">♡</div><p class="text-slate-400 text-xs">Chưa có tài khoản nào trong danh sách yêu thích.</p><p class="text-[11px] text-slate-500">Bấm biểu tượng trái tim trên các Acc để lưu lại nhé!</p></div>`;
+        return;
+      }
+      box.innerHTML = favList.map(a => {
+        const effPrice = getEffectivePrice(a);
+        const isSold = Boolean(a.sold || (state.soldIds && state.soldIds[a.id]));
+        const flashOn = !isSold && isFlashActive(a);
+        return `
+          <div class="p-3 rounded-xl bg-card border ${flashOn ? "border-rose-500/50" : "border-purple-800/50"} flex items-center gap-3">
+            <img src="${safeImg(a.img)}" alt="${esc(a.title)}" class="w-16 h-12 rounded-lg object-cover shrink-0 cursor-pointer fav-open-dtl" data-id="${esc(a.id)}" />
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-black text-fuchsia-300">${esc(a.code)}</span>
+                ${isSold ? `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 text-[10px] font-bold">ĐÃ BÁN</span>` : flashOn ? `<span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold">FLASH SALE</span>` : ""}
+              </div>
+              <div class="text-xs font-bold text-white truncate cursor-pointer fav-open-dtl" data-id="${esc(a.id)}">${esc(a.title)}</div>
+              <div class="text-xs font-black ${flashOn ? "text-rose-400" : "text-amber-400"}">${fmt(effPrice)}</div>
+            </div>
+            <div class="flex flex-col gap-1 shrink-0">
+              ${isSold ? "" : `<button type="button" class="fav-add-cart px-2.5 py-1 rounded-lg bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-[11px] font-bold" data-id="${esc(a.id)}">+ Giỏ</button>`}
+              <button type="button" class="fav-rm-btn px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-[11px] font-bold" data-id="${esc(a.id)}">Bỏ thích</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+      box.querySelectorAll(".fav-open-dtl").forEach(el => el.addEventListener("click", () => {
+        document.getElementById("fav-drawer").classList.add("hidden");
+        openDetail(el.getAttribute("data-id"));
+      }));
+      box.querySelectorAll(".fav-add-cart").forEach(el => el.addEventListener("click", () => {
+        addToCart(el.getAttribute("data-id"));
+      }));
+      box.querySelectorAll(".fav-rm-btn").forEach(el => el.addEventListener("click", () => {
+        toggleFav(el.getAttribute("data-id"));
+      }));
+    }
+
     function renderCart() {
       state.cart = state.cart.filter(id => {
         const a = state.accounts.find(x => x.id === id);
@@ -1702,7 +2009,7 @@ service cloud.firestore {
             <div class="min-w-0">
               <div class="text-xs font-bold text-fuchsia-300">${esc(a.code)} • ${esc(a.game)}</div>
               <div class="text-xs text-white truncate">${esc(a.title)}</div>
-              <div class="text-sm font-black text-amber-400">${fmt(a.price)}</div>
+              <div class="text-sm font-black text-amber-400">${fmt(getEffectivePrice(a))}</div>
             </div>
             <button class="rm-cart-btn p-1.5 text-rose-400 hover:bg-rose-500/20 rounded-lg" data-id="${esc(a.id)}"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
           </div>
@@ -1714,7 +2021,7 @@ service cloud.firestore {
         renderAll();
       }));
 
-      let total = items.reduce((s, a) => s + a.price, 0);
+      let total = items.reduce((s, a) => s + getEffectivePrice(a), 0);
       const discBox = document.getElementById("cart-discount-info");
       if (state.appliedVoucher && total > 0) {
         const v = state.appliedVoucher;
@@ -1876,22 +2183,28 @@ service cloud.firestore {
       // Acc list
       const accBox = document.getElementById("adm-acc-list");
       accBox.innerHTML = state.accounts.map(a => `
-        <div class="p-3 rounded-xl bg-void/70 border border-purple-900/50 flex items-center justify-between gap-2">
+        <div class="p-3 rounded-xl bg-void/70 border ${state.editingAccId === a.id ? "border-cyan-400" : "border-purple-900/50"} flex items-center justify-between gap-2">
           <div class="flex items-center gap-3 min-w-0">
             <img src="${safeImg(a.img)}" class="w-12 h-9 rounded-lg object-cover shrink-0" />
             <div class="min-w-0">
-              <div class="font-bold text-xs text-fuchsia-300">${esc(a.code)} • ${esc(a.game)} (${esc(a.anim)})</div>
+              <div class="font-bold text-xs text-fuchsia-300">${esc(a.code)} • ${esc(a.game)} (${esc(a.anim)})${Array.isArray(a.extraImgs) && a.extraImgs.length ? ` <span class="text-cyan-300">+${a.extraImgs.length} ảnh</span>` : ""}</div>
               <div class="text-xs text-white truncate">${esc(a.title)}</div>
             </div>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <span class="text-xs font-bold text-amber-400">${fmt(a.price)}</span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="text-xs font-bold text-amber-400 mr-1">${fmt(getEffectivePrice(a))}</span>
+            <button class="adm-edit-acc px-2 py-1 rounded bg-cyan-500/20 text-cyan-300 text-xs font-bold" data-id="${esc(a.id)}">Sửa</button>
             <button class="adm-del-acc px-2 py-1 rounded bg-rose-500/20 text-rose-300 text-xs font-bold" data-id="${esc(a.id)}">Xóa</button>
           </div>
         </div>
       `).join("");
+      accBox.querySelectorAll(".adm-edit-acc").forEach(b => b.addEventListener("click", () => {
+        const editId = b.getAttribute("data-id");
+        if (typeof startEditAcc === "function") startEditAcc(editId);
+      }));
       accBox.querySelectorAll(".adm-del-acc").forEach(b => b.addEventListener("click", () => {
         const delId = b.getAttribute("data-id");
+        if (state.editingAccId === delId && typeof resetAdmAccForm === "function") resetAdmAccForm();
         state.accounts = state.accounts.filter(x => x.id !== delId);
         if (fbRtdb && firebase.auth().currentUser && firebase.auth().currentUser.email === "huynguyenquocaecc11@gmail.com") {
           fbRtdb.ref("acc_secrets/" + delId).remove().catch(() => {});
@@ -2253,12 +2566,19 @@ service cloud.firestore {
         state.currentPage = 1;
         renderShop();
       });
+      document.getElementById("shop-sort-select").addEventListener("change", e => {
+        state.sortBy = e.target.value;
+        state.currentPage = 1;
+        renderShop();
+      });
       document.getElementById("btn-clear-shop-filter").addEventListener("click", () => {
         state.selectedCat = "Tất cả";
         state.priceFilter = "all";
+        state.sortBy = "default";
         state.searchQuery = "";
         document.getElementById("global-search").value = "";
         document.getElementById("shop-price-select").value = "all";
+        document.getElementById("shop-sort-select").value = "default";
         state.currentPage = 1;
         renderShop();
       });
@@ -2409,11 +2729,20 @@ service cloud.firestore {
             }
           }
           syncActiveUserBalanceToFirebase(u);
-          state.wheelHistory.unshift({ user: u.username, prize: wonCode ? `${prize.label} (${wonCode})` : prize.label, time: new Date().toLocaleTimeString("vi-VN") });
+          const bigWin = isBigWinPrize(prize);
+          if (prize.type !== "none") {
+            state.wheelHistory.unshift({ user: u.username, prize: wonCode ? `${prize.label} (${wonCode})` : prize.label, time: new Date().toLocaleTimeString("vi-VN"), bigWin });
+          }
+          if (bigWin) {
+            pushPublicFeed(`🏆 ${maskName(u.username)} vừa NỔ HŨ trúng ${prize.label}!`, true);
+          }
           saveState();
           renderAll();
           const rBox = document.getElementById("wheel-result-box");
           rBox.classList.remove("hidden");
+          rBox.className = bigWin
+            ? "p-4 rounded-2xl bg-amber-500/20 border-2 border-amber-400 text-sm font-black text-amber-200 shadow-lg shadow-amber-500/20"
+            : "p-4 rounded-2xl bg-emerald-950/60 border border-emerald-500/50 text-sm font-bold text-emerald-200";
           if (wonCode) {
             rBox.innerHTML = `
               <div class="flex flex-wrap items-center justify-between gap-2">
@@ -2677,6 +3006,7 @@ service cloud.firestore {
 
       // Detail & Cart
       document.getElementById("btn-close-detail").addEventListener("click", () => document.getElementById("detail-modal").classList.add("hidden"));
+      document.getElementById("dtl-fav-btn").addEventListener("click", () => toggleFav(state.detailId));
       document.getElementById("dtl-add-cart").addEventListener("click", () => {
         addToCart(state.detailId);
         document.getElementById("detail-modal").classList.add("hidden");
@@ -2688,6 +3018,42 @@ service cloud.firestore {
       });
       document.getElementById("btn-open-cart").addEventListener("click", () => document.getElementById("cart-drawer").classList.remove("hidden"));
       document.getElementById("btn-close-cart").addEventListener("click", () => document.getElementById("cart-drawer").classList.add("hidden"));
+      const cskhBtn = document.getElementById("btn-cskh-toggle");
+      const cskhMenu = document.getElementById("cskh-menu");
+      if (cskhBtn && cskhMenu) {
+        cskhBtn.addEventListener("click", e => {
+          e.stopPropagation();
+          const willOpen = cskhMenu.classList.contains("hidden");
+          cskhMenu.classList.toggle("hidden", !willOpen);
+          cskhBtn.setAttribute("aria-expanded", String(willOpen));
+        });
+        document.addEventListener("click", e => {
+          const wrap = document.getElementById("cskh-widget");
+          if (wrap && !wrap.contains(e.target)) {
+            cskhMenu.classList.add("hidden");
+            cskhBtn.setAttribute("aria-expanded", "false");
+          }
+        });
+      }
+      const openFavDrawer = () => {
+        renderFavoritesDrawer();
+        document.getElementById("fav-drawer").classList.remove("hidden");
+        document.getElementById("sidebar").classList.add("-translate-x-full");
+      };
+      document.getElementById("btn-sidebar-fav").addEventListener("click", openFavDrawer);
+      document.getElementById("btn-close-fav").addEventListener("click", () => document.getElementById("fav-drawer").classList.add("hidden"));
+      document.getElementById("btn-clear-fav").addEventListener("click", () => {
+        state.favorites = [];
+        saveState();
+        renderAll();
+        toast("Đã xóa toàn bộ danh sách yêu thích.", "info");
+      });
+      document.getElementById("btn-fav-to-shop").addEventListener("click", () => {
+        document.getElementById("fav-drawer").classList.add("hidden");
+        state.sortBy = "fav";
+        state.currentPage = 1;
+        setView("shop");
+      });
 
       document.getElementById("btn-apply-voucher").addEventListener("click", () => {
         const code = document.getElementById("cart-voucher-input").value.trim().toUpperCase();
@@ -2709,7 +3075,7 @@ service cloud.firestore {
         const items = state.cart.map(id => state.accounts.find(a => a.id === id)).filter(Boolean);
         if (items.length === 0) return toast("Giỏ hàng đang trống!", "error");
 
-        let total = items.reduce((s, a) => s + a.price, 0);
+        let total = items.reduce((s, a) => s + getEffectivePrice(a), 0);
         if (state.appliedVoucher) {
           const cut = state.appliedVoucher.type === "percent" ? Math.round(total * state.appliedVoucher.value / 100) : state.appliedVoucher.value;
           total = Math.max(0, total - cut);
@@ -2750,6 +3116,7 @@ service cloud.firestore {
         if (total > 0) {
           addWalletLog(u.username, -total, `Mua ${orderItems.length} acc (${newOrder.code})`, orderItems.map(i => i.code).join(", "));
         }
+        pushPublicFeed(`🛒 ${maskName(u.username)} vừa mua ${orderItems.map(i => i.code).join(", ")} (${fmt(total)})`, false);
         state.orders.unshift(newOrder);
         if (uid) {
           fbRtdb.ref("orders/" + uid + "/" + newOrder.id).set(newOrder).catch(() => {});
@@ -2793,59 +3160,156 @@ service cloud.firestore {
 
       // Admin Image Picker: compress & preview immediately on select
       let pendingAccImgData = null;
+      let pendingExtraImgs = [];
+
+      function renderAdmExtraPreview() {
+        const box = document.getElementById("adm-extra-preview");
+        if (!box) return;
+        if (!pendingExtraImgs.length) {
+          box.classList.add("hidden");
+          box.innerHTML = "";
+          return;
+        }
+        box.classList.remove("hidden");
+        box.innerHTML = pendingExtraImgs.map((src, idx) => `
+          <div class="relative group rounded-lg overflow-hidden border border-purple-700/60 h-14 bg-void">
+            <img src="${safeImg(src)}" alt="Extra ${idx + 1}" class="w-full h-full object-cover" />
+            <button type="button" class="adm-rm-extra absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/80 text-rose-300 text-[10px] font-bold flex items-center justify-center" data-idx="${idx}">×</button>
+          </div>
+        `).join("");
+        box.querySelectorAll(".adm-rm-extra").forEach(btn => btn.addEventListener("click", () => {
+          const i = Number(btn.getAttribute("data-idx"));
+          pendingExtraImgs.splice(i, 1);
+          renderAdmExtraPreview();
+        }));
+      }
+
+      function resetAdmAccForm() {
+        state.editingAccId = null;
+        pendingAccImgData = null;
+        pendingExtraImgs = [];
+        const formEl = document.getElementById("adm-add-acc-form");
+        if (formEl) formEl.reset();
+        document.getElementById("adm-img-preview").classList.add("hidden");
+        document.getElementById("adm-img-preview").src = "";
+        renderAdmExtraPreview();
+        document.getElementById("adm-acc-form-title").textContent = "+ Đăng Acc Mới (Lấy ảnh từ máy)";
+        document.getElementById("adm-acc-submit-btn").textContent = "Đăng lên Shop";
+        document.getElementById("btn-cancel-edit-acc").classList.add("hidden");
+        document.getElementById("adm-acc-user").placeholder = "Tài khoản game";
+        document.getElementById("adm-acc-pass").placeholder = "Mật khẩu game";
+      }
+
+      function startEditAcc(editId) {
+        const a = state.accounts.find(x => x.id === editId);
+        if (!a) return;
+        state.editingAccId = a.id;
+        document.getElementById("adm-game").value = a.game || "Blox Fruits";
+        document.getElementById("adm-code").value = a.code || "";
+        document.getElementById("adm-rank").value = a.rank || "";
+        document.getElementById("adm-title").value = a.title || "";
+        document.getElementById("adm-price").value = a.price || "";
+        document.getElementById("adm-original-price").value = a.originalPrice || "";
+        document.getElementById("adm-anim").value = a.anim || "kenburns";
+        document.getElementById("adm-flash-sale").checked = Boolean(a.flashSale);
+        if (a.flashSale && a.flashEndAt && Number(a.flashEndAt) > Date.now()) {
+          document.getElementById("adm-flash-hours").value = ((Number(a.flashEndAt) - Date.now()) / 3600000).toFixed(1);
+        } else {
+          document.getElementById("adm-flash-hours").value = "";
+        }
+        document.getElementById("adm-details").value = a.details || "";
+        document.getElementById("adm-acc-user").value = "";
+        document.getElementById("adm-acc-pass").value = "";
+        document.getElementById("adm-acc-user").placeholder = "Để trống = giữ nguyên TK";
+        document.getElementById("adm-acc-pass").placeholder = "Để trống = giữ nguyên MK";
+
+        pendingAccImgData = a.img || null;
+        const previewEl = document.getElementById("adm-img-preview");
+        if (pendingAccImgData) {
+          previewEl.src = pendingAccImgData;
+          previewEl.classList.remove("hidden");
+        } else {
+          previewEl.classList.add("hidden");
+        }
+        pendingExtraImgs = Array.isArray(a.extraImgs) ? [...a.extraImgs] : [];
+        renderAdmExtraPreview();
+
+        document.getElementById("adm-acc-form-title").textContent = "✏️ Đang Sửa Acc: " + a.code;
+        document.getElementById("adm-acc-submit-btn").textContent = "Lưu Thay Đổi";
+        document.getElementById("btn-cancel-edit-acc").classList.remove("hidden");
+        renderAdmin();
+        document.getElementById("adm-add-acc-form").scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+        if (fbRtdb && firebase.auth().currentUser && firebase.auth().currentUser.email === "huynguyenquocaecc11@gmail.com") {
+          fbRtdb.ref("acc_secrets/" + a.id).once("value").then(snap => {
+            if (state.editingAccId !== a.id) return;
+            const sec = snap.val();
+            if (sec) {
+              if (sec.accUser) document.getElementById("adm-acc-user").value = sec.accUser;
+              if (sec.accPass) document.getElementById("adm-acc-pass").value = sec.accPass;
+            }
+          }).catch(() => {});
+        }
+      }
+
+      document.getElementById("btn-cancel-edit-acc").addEventListener("click", () => {
+        resetAdmAccForm();
+        renderAdmin();
+      });
+
       document.getElementById("adm-img-file").addEventListener("change", e => {
         const file = e.target.files && e.target.files[0];
         const previewEl = document.getElementById("adm-img-preview");
         if (!file) {
-          pendingAccImgData = null;
-          previewEl.classList.add("hidden");
+          if (!state.editingAccId) {
+            pendingAccImgData = null;
+            previewEl.classList.add("hidden");
+          }
           return;
         }
-        const processUrl = (srcUrl, revoke) => {
-          const img = new Image();
-          img.onload = () => {
-            try {
-              const canvas = document.createElement("canvas");
-              const maxW = 600;
-              const scale = Math.min(1, maxW / img.width);
-              canvas.width = Math.max(1, Math.round(img.width * scale));
-              canvas.height = Math.max(1, Math.round(img.height * scale));
-              canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-              pendingAccImgData = canvas.toDataURL("image/jpeg", 0.78);
-              previewEl.src = pendingAccImgData;
-              previewEl.classList.remove("hidden");
-              toast("Đã tải ảnh từ máy! Sẵn sàng đăng.", "success");
-            } catch (err) {
-              toast("Không xử lý được ảnh này, thử chọn ảnh JPG/PNG khác.", "error");
-            } finally {
-              if (revoke) URL.revokeObjectURL(srcUrl);
-            }
-          };
-          img.onerror = () => {
-            if (revoke) URL.revokeObjectURL(srcUrl);
-            toast("Định dạng ảnh chưa hỗ trợ (hãy dùng JPG/PNG/WebP).", "error");
-          };
-          img.src = srcUrl;
-        };
-        if (window.URL && URL.createObjectURL) {
-          processUrl(URL.createObjectURL(file), true);
-        } else {
-          const reader = new FileReader();
-          reader.onload = ev => processUrl(ev.target.result, false);
-          reader.readAsDataURL(file);
-        }
+        compressSelectedImage(file, dataUrl => {
+          pendingAccImgData = dataUrl;
+          previewEl.src = pendingAccImgData;
+          previewEl.classList.remove("hidden");
+          toast("Đã tải ảnh chính từ máy!", "success");
+        });
       });
 
-      // Admin Add Account Submit
+      document.getElementById("adm-extra-imgs").addEventListener("change", e => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        const slots = Math.max(0, 6 - pendingExtraImgs.length);
+        if (slots <= 0) {
+          toast("Đã đạt tối đa 6 ảnh chi tiết thêm.", "info");
+          e.target.value = "";
+          return;
+        }
+        const toProcess = files.slice(0, slots);
+        toProcess.forEach(file => {
+          compressSelectedImage(file, dataUrl => {
+            if (pendingExtraImgs.length < 6) {
+              pendingExtraImgs.push(dataUrl);
+              renderAdmExtraPreview();
+            }
+          });
+        });
+        if (files.length > slots) toast(`Chỉ thêm tối đa 6 ảnh chi tiết (đã chọn ${slots} ảnh).`, "info");
+        e.target.value = "";
+      });
+
+      // Admin Add / Edit Account Submit
       document.getElementById("adm-add-acc-form").addEventListener("submit", e => {
         e.preventDefault();
-        const formEl = e.currentTarget;
         const code = document.getElementById("adm-code").value.trim() || ("#ACC" + Math.floor(10 + Math.random() * 89));
         const game = document.getElementById("adm-game").value;
         const rank = document.getElementById("adm-rank").value.trim() || "VIP";
         const title = document.getElementById("adm-title").value.trim();
         const priceVal = document.getElementById("adm-price").value;
         const price = Number(priceVal);
+        const originalPrice = Number(document.getElementById("adm-original-price").value || 0);
+        const flashSale = Boolean(document.getElementById("adm-flash-sale").checked);
+        const flashHours = Number(document.getElementById("adm-flash-hours").value || 0);
+        const flashEndAt = (flashSale && flashHours > 0) ? (Date.now() + Math.round(flashHours * 3600000)) : 0;
         const anim = document.getElementById("adm-anim").value;
         const details = document.getElementById("adm-details").value.trim() || "Trắng thông tin 100%, hỗ trợ đổi mật khẩu ngay.";
         const accUser = document.getElementById("adm-acc-user").value.trim();
@@ -2853,9 +3317,45 @@ service cloud.firestore {
 
         if (!title) return toast("Vui lòng nhập Tiêu đề acc!", "error");
         if (!priceVal || isNaN(price) || price <= 0) return toast("Vui lòng nhập Giá bán hợp lệ!", "error");
-        if (!accUser || !accPass) return toast("Vui lòng nhập Tài khoản và Mật khẩu game!", "error");
 
         const fallbackImg = (game === "Free Fire" || game === "Valorant") ? IMG_FPS : (game === "Túi Mù Random" || game === "Genshin Impact") ? IMG_ARENA : IMG_MOBA;
+
+        if (state.editingAccId) {
+          const idx = state.accounts.findIndex(x => x.id === state.editingAccId);
+          if (idx === -1) {
+            resetAdmAccForm();
+            return toast("Không tìm thấy acc để sửa.", "error");
+          }
+          const existing = state.accounts[idx];
+          const updatedAcc = {
+            ...existing,
+            code: code.startsWith("#") ? code : "#" + code,
+            game,
+            rank,
+            title,
+            price,
+            originalPrice: originalPrice > price ? originalPrice : 0,
+            flashSale,
+            flashEndAt,
+            anim,
+            details,
+            img: pendingAccImgData || existing.img || fallbackImg,
+            extraImgs: pendingExtraImgs.slice()
+          };
+          state.accounts[idx] = updatedAcc;
+          saveState();
+          if (accUser && accPass && fbRtdb && firebase.auth().currentUser && firebase.auth().currentUser.email === "huynguyenquocaecc11@gmail.com") {
+            fbRtdb.ref("acc_secrets/" + updatedAcc.id).set({ accUser, accPass }).catch(() => {});
+          }
+          resetAdmAccForm();
+          renderAll();
+          pushPublicStateToFirebase(false);
+          toast(`Đã cập nhật ${updatedAcc.code} thành công!`, "success");
+          return;
+        }
+
+        if (!accUser || !accPass) return toast("Vui lòng nhập Tài khoản và Mật khẩu game!", "error");
+
         const newAcc = {
           id: "acc-" + Date.now(),
           code: code.startsWith("#") ? code : "#" + code,
@@ -2863,20 +3363,22 @@ service cloud.firestore {
           rank,
           title,
           price,
+          originalPrice: originalPrice > price ? originalPrice : 0,
+          flashSale,
+          flashEndAt,
           anim,
           details,
           accUser,
           accPass,
           sold: false,
-          img: pendingAccImgData || fallbackImg
+          img: pendingAccImgData || fallbackImg,
+          extraImgs: pendingExtraImgs.slice()
         };
         if (!Array.isArray(state.accounts)) state.accounts = [];
         const { accUser: secUser, accPass: secPass, ...publicAcc } = newAcc;
         state.accounts.unshift(publicAcc);
         saveState();
-        pendingAccImgData = null;
-        document.getElementById("adm-img-preview").classList.add("hidden");
-        formEl.reset();
+        resetAdmAccForm();
         renderAll();
         if (fbRtdb && firebase.auth().currentUser && firebase.auth().currentUser.email === "huynguyenquocaecc11@gmail.com") {
           fbRtdb.ref("acc_secrets/" + newAcc.id).set({ accUser: secUser, accPass: secPass }).catch(() => {});
@@ -3000,7 +3502,8 @@ service cloud.firestore {
           percent: val,
           code: finalCode,
           weight,
-          color
+          color,
+          bigWin: Boolean(document.getElementById("prz-big-win").checked)
         });
         if (type === "voucher" && !state.vouchers.some(v => v.code === finalCode)) {
           state.vouchers.push({ id: "v-" + Date.now(), code: finalCode, type: "percent", value: val });
@@ -3051,6 +3554,66 @@ service cloud.firestore {
         saveState();
         initFirebaseRealtime();
         toast("Đã lưu cấu hình Firebase và bật đồng bộ Real-time!", "success");
+      });
+
+      document.getElementById("btn-export-backup").addEventListener("click", () => {
+        const backup = {
+          categories: state.categories,
+          wheelPrizes: state.wheelPrizes,
+          spinCost: state.spinCost,
+          cardRate: state.cardRate,
+          wheelNote: state.wheelNote,
+          accounts: state.accounts,
+          vouchers: state.vouchers,
+          noticeBar: state.noticeBar,
+          popupNotice: state.popupNotice,
+          statsMonthKey: state.statsMonthKey,
+          statsResetAt: state.statsResetAt,
+          exportedAt: new Date().toISOString()
+        };
+        const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `huygameshop_backup_${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        toast("Đã xuất file Backup JSON thành công!", "success");
+      });
+
+      document.getElementById("inp-import-backup").addEventListener("change", e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(String(reader.result || "{}"));
+            if (!Array.isArray(data.accounts) || !Array.isArray(data.categories)) {
+              return toast("File Backup không hợp lệ!", "error");
+            }
+            state.categories = data.categories;
+            if (Array.isArray(data.wheelPrizes)) state.wheelPrizes = data.wheelPrizes;
+            if (typeof data.spinCost === "number") state.spinCost = data.spinCost;
+            if (typeof data.cardRate === "number") state.cardRate = data.cardRate;
+            if (typeof data.wheelNote === "string") state.wheelNote = data.wheelNote;
+            state.accounts = data.accounts;
+            if (Array.isArray(data.vouchers)) state.vouchers = data.vouchers;
+            if (typeof data.noticeBar === "string") state.noticeBar = data.noticeBar;
+            if (typeof data.popupNotice === "string") state.popupNotice = data.popupNotice;
+            if (typeof data.statsMonthKey === "string") state.statsMonthKey = data.statsMonthKey;
+            if (typeof data.statsResetAt === "number") state.statsResetAt = data.statsResetAt;
+            saveState();
+            renderAll();
+            pushPublicStateToFirebase(false);
+            toast("Đã khôi phục dữ liệu từ file Backup!", "success");
+          } catch (err) {
+            toast("Lỗi đọc file Backup JSON: " + err.message, "error");
+          }
+          e.target.value = "";
+        };
+        reader.readAsText(file);
       });
 
       document.getElementById("btn-push-fb").addEventListener("click", () => {
@@ -3134,6 +3697,13 @@ service cloud.firestore {
           }
         });
 
+        fbRtdb.ref("public_feed").limitToLast(15).on("value", (snap) => {
+          const val = snap.val();
+          state.publicFeed = val ? Object.values(val).sort((a, b) => Number(b.at || 0) - Number(a.at || 0)) : [];
+          saveState();
+          renderAll();
+        });
+
         fbRtdb.ref("sold_accounts").on("value", (snap) => {
           state.soldIds = snap.val() || {};
           state.accounts = state.accounts.map(a => ({
@@ -3198,6 +3768,22 @@ service cloud.firestore {
         toast("Firebase từ chối ghi (" + err.code + "). Kiểm tra Rules & Authorized domains!", "error");
       });
     }
+
+    // Flash Sale 1-second live countdown updater
+    setInterval(() => {
+      const els = document.querySelectorAll(".flash-countdown");
+      if (!els.length) return;
+      let expired = false;
+      els.forEach(el => {
+        const end = Number(el.getAttribute("data-end") || 0);
+        if (end && Date.now() >= end) {
+          expired = true;
+        } else if (end) {
+          el.textContent = "⏱ " + formatCountdown(end);
+        }
+      });
+      if (expired) renderAll();
+    }, 1000);
 
     // --- INIT ---
     loadState();
