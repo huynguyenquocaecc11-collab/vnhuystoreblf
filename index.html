@@ -223,8 +223,8 @@
           </div>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-          <button id="btn-banner-deposit" type="button" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition">Nạp bù ngay</button>
-          <button id="btn-dismiss-bal-warning" type="button" class="hidden px-3 py-2 rounded-xl bg-rose-900/80 hover:bg-rose-800 text-rose-100 text-xs font-bold transition">Đã hiểu</button>
+          <button id="btn-banner-deposit" type="button" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition">Nạp tiền</button>
+          <button id="btn-dismiss-bal-warning" type="button" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition">Đã hiểu</button>
         </div>
       </div>
 
@@ -679,6 +679,13 @@
               </div>
             </div>
             <div id="adm-deposit-list" class="space-y-2.5 text-sm"></div>
+            <div class="pt-4 mt-4 border-t border-purple-900/50 space-y-2.5">
+              <h4 class="font-bold text-sm text-rose-300 flex items-center gap-2">
+                <i data-lucide="user-x" class="w-4 h-4"></i>
+                Tài khoản đang âm số dư / Bị khóa (Tự động Ban sau 48h)
+              </h4>
+              <div id="adm-neg-users-list" class="space-y-2 text-xs"></div>
+            </div>
           </div>
 
           <!-- Admin Tab: Admin Notice & Popup -->
@@ -807,6 +814,22 @@ service cloud.firestore {
         <input id="fgt-new-pass" type="password" required placeholder="Mật khẩu mới" class="w-full bg-void border border-purple-800 rounded-xl px-3.5 py-2.5 text-sm text-white" />
         <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm">Đặt lại mật khẩu</button>
       </form>
+    </div>
+  </div>
+
+  <!-- OVERLAY: Banned Account (Negative Balance > 48h) -->
+  <div id="banned-account-overlay" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md">
+    <div class="bg-card border border-rose-500/70 rounded-2xl max-w-md w-full p-6 text-center space-y-4 shadow-2xl">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-rose-500/20 text-rose-400 flex items-center justify-center">
+        <i data-lucide="ban" class="w-8 h-8"></i>
+      </div>
+      <h2 class="text-xl font-black text-rose-300">Tài khoản đã bị khóa (BAN)</h2>
+      <p id="ban-overlay-reason" class="text-xs sm:text-sm text-slate-200 leading-relaxed">Tài khoản của bạn đã bị khóa tự động do âm số dư quá 48 giờ mà chưa nạp bù.</p>
+      <div id="ban-overlay-bal" class="inline-block px-3.5 py-1.5 rounded-xl bg-rose-950/90 border border-rose-500/40 text-xs font-extrabold text-rose-300"></div>
+      <div class="flex flex-col sm:flex-row gap-2.5 pt-2">
+        <a href="https://zalo.me/0975898089" target="_blank" rel="noopener noreferrer" class="flex-1 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition">Liên hệ Zalo hỗ trợ</a>
+        <button id="btn-ban-logout" type="button" class="flex-1 py-2.5 rounded-xl bg-void border border-purple-800 text-slate-200 hover:text-white text-xs font-bold transition">Đăng xuất</button>
+      </div>
     </div>
   </div>
 
@@ -1036,6 +1059,51 @@ service cloud.firestore {
       ta.remove();
     }
 
+    const NEG_BAN_MS = 48 * 60 * 60 * 1000;
+    function getNegRemainingText(u) {
+      if (!u || Number(u.balance || 0) >= 0) return "";
+      const since = Number(u.negativeSince || Date.now());
+      const rem = Math.max(0, NEG_BAN_MS - (Date.now() - since));
+      const hrs = Math.floor(rem / 3600000);
+      const mins = Math.floor((rem % 3600000) / 60000);
+      return rem > 0 ? `Còn ${hrs}g ${mins}p trước khi bị khóa acc` : "Đã quá hạn 48 giờ";
+    }
+    function checkAndApplyNegBan(u) {
+      if (!u) return false;
+      const bal = Number(u.balance || 0);
+      if (bal >= 0) {
+        if (u.negativeSince) {
+          delete u.negativeSince;
+          if (fbRtdb && u.uid && !String(u.uid).startsWith("local")) {
+            fbRtdb.ref("users/" + u.uid + "/negativeSince").remove().catch(() => {});
+          }
+          saveState();
+        }
+        return Boolean(u.banned);
+      }
+      if (!u.negativeSince) {
+        u.negativeSince = Date.now();
+        if (fbRtdb && u.uid && !String(u.uid).startsWith("local")) {
+          fbRtdb.ref("users/" + u.uid + "/negativeSince").set(u.negativeSince).catch(() => {});
+        }
+        saveState();
+      }
+      if (!u.banned && (Date.now() - Number(u.negativeSince)) >= NEG_BAN_MS) {
+        u.banned = true;
+        u.bannedAt = new Date().toLocaleString("vi-VN");
+        u.banReason = "Âm số dư quá 48 giờ không nạp bù";
+        if (fbRtdb && u.uid && !String(u.uid).startsWith("local")) {
+          fbRtdb.ref("users/" + u.uid).update({
+            banned: true,
+            bannedAt: u.bannedAt,
+            banReason: u.banReason
+          }).catch(() => {});
+        }
+        saveState();
+      }
+      return Boolean(u.banned);
+    }
+
     function getActiveUser() {
       if (!state.currentUser) return null;
       return state.users.find(u => u.username === state.currentUser) || null;
@@ -1065,11 +1133,20 @@ service cloud.firestore {
       document.getElementById("dash-voucher-count").textContent = state.vouchers.length;
       document.getElementById("cart-badge").textContent = state.cart.length;
 
-      // Header user area & negative balance warning banner
+      // Header user area, 48h negative balance ban check & warning banner
       const u = getActiveUser();
       const userArea = document.getElementById("header-user-area");
       const negBanner = document.getElementById("negative-balance-banner");
+      const banOverlay = document.getElementById("banned-account-overlay");
       if (u) {
+        const isBanned = checkAndApplyNegBan(u);
+        if (isBanned) {
+          banOverlay.classList.remove("hidden");
+          document.getElementById("ban-overlay-reason").textContent = u.banReason || "Tài khoản của bạn đã bị khóa do âm số dư quá 48 giờ.";
+          document.getElementById("ban-overlay-bal").textContent = `Tài khoản: ${u.username} • Số dư: ${fmt(u.balance)}`;
+        } else {
+          banOverlay.classList.add("hidden");
+        }
         const isNeg = Number(u.balance || 0) < 0;
         userArea.innerHTML = `
           <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-card border ${isNeg ? "border-rose-500/70" : "border-purple-800/60"} text-xs">
@@ -1079,22 +1156,18 @@ service cloud.firestore {
           </div>
           <button id="btn-logout-user" class="px-3 py-2 rounded-xl bg-card border border-purple-800/60 text-xs font-bold text-rose-300 hover:bg-rose-500/20">Đăng xuất</button>
         `;
-        if (isNeg || u.balanceWarning) {
+        if (u.balanceWarning) {
           negBanner.classList.remove("hidden");
           const w = u.balanceWarning;
           const titleEl = document.getElementById("neg-banner-title");
           const descEl = document.getElementById("neg-banner-desc");
-          const dismissBtn = document.getElementById("btn-dismiss-bal-warning");
           if (isNeg) {
-            titleEl.textContent = "CẢNH BÁO: TÀI KHOẢN ĐANG BỊ ÂM SỐ DƯ (" + fmt(u.balance) + ")";
-            descEl.textContent = w
-              ? `Giao dịch nạp ${fmt(w.amount)} đã bị Admin thu hồi (${w.reason || "Phê duyệt nhầm"}). Vui lòng nạp bù để tiếp tục mua acc hoặc quay thưởng.`
-              : "Số dư ví của bạn đang bị âm do có giao dịch bị thu hồi. Vui lòng nạp thêm tiền để tiếp tục sử dụng dịch vụ.";
-            dismissBtn.classList.add("hidden");
+            const remTxt = getNegRemainingText(u);
+            titleEl.textContent = "THÔNG BÁO THU HỒI TIỀN • SỐ DƯ HIỆN TẠI: " + fmt(u.balance);
+            descEl.textContent = `Giao dịch nạp ${fmt(w.amount)} đã bị Admin thu hồi (${w.reason || "Phê duyệt nhầm"}). ${remTxt ? remTxt + "." : ""}`;
           } else {
             titleEl.textContent = "THÔNG BÁO THU HỒI TIỀN (" + fmt(w.amount) + ")";
             descEl.textContent = `Admin đã thu hồi ${fmt(w.amount)} từ một giao dịch nạp trước đó (${w.reason || "Phê duyệt nhầm"}). Số dư hiện tại: ${fmt(u.balance)}.`;
-            dismissBtn.classList.remove("hidden");
           }
         } else {
           negBanner.classList.add("hidden");
@@ -1106,6 +1179,7 @@ service cloud.firestore {
           toast("Đã đăng xuất tài khoản", "info");
         });
       } else {
+        banOverlay.classList.add("hidden");
         negBanner.classList.add("hidden");
         userArea.innerHTML = `
           <button id="btn-open-auth" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold transition">Đăng nhập / ĐK</button>
@@ -1331,7 +1405,12 @@ service cloud.firestore {
       const isHistNeg = u && Number(u.balance || 0) < 0;
       histBalEl.textContent = u ? fmt(u.balance) : "0đ";
       histBalEl.className = `text-2xl font-black ${isHistNeg ? "text-rose-400" : "text-amber-400"}`;
-      if (histNegWarn) histNegWarn.classList.toggle("hidden", !isHistNeg);
+      if (histNegWarn) {
+        histNegWarn.classList.toggle("hidden", !isHistNeg);
+        if (isHistNeg) {
+          histNegWarn.textContent = `⚠️ Đang âm số dư (${getNegRemainingText(u)})`;
+        }
+      }
 
       const oBox = document.getElementById("hist-orders-list");
       const myOrders = u ? state.orders.filter(o => o.username === u.username) : [];
@@ -1656,7 +1735,12 @@ service cloud.firestore {
             if (dep.uid && !String(dep.uid).startsWith("local")) {
               const balSnap = await fbRtdb.ref("users/" + dep.uid + "/balance").once("value");
               const curBal = Number(balSnap.val() || 0);
-              await fbRtdb.ref("users/" + dep.uid + "/balance").set(curBal + dep.amount);
+              const newBal = curBal + dep.amount;
+              await fbRtdb.ref("users/" + dep.uid + "/balance").set(newBal);
+              if (newBal >= 0) {
+                await fbRtdb.ref("users/" + dep.uid + "/negativeSince").remove().catch(() => {});
+                await fbRtdb.ref("users/" + dep.uid + "/banned").remove().catch(() => {});
+              }
             }
           } catch (err) {
             return toast("Lỗi duyệt trên Firebase: " + err.message, "error");
@@ -1664,11 +1748,62 @@ service cloud.firestore {
         }
         dep.approved = true;
         const usr = state.users.find(u => u.username === dep.username);
-        if (usr) usr.balance = (usr.balance || 0) + dep.amount;
+        if (usr) {
+          usr.balance = (usr.balance || 0) + dep.amount;
+          if (usr.balance >= 0) {
+            delete usr.negativeSince;
+            delete usr.banned;
+            delete usr.banReason;
+          }
+        }
         saveState();
         renderAll();
         toast(`Đã cộng ${fmt(dep.amount)} cho ${dep.username}!`, "success");
       }));
+
+      // Negative balance & banned users list (48h auto-ban)
+      const negBox = document.getElementById("adm-neg-users-list");
+      if (negBox) {
+        const negUsers = state.users.filter(u => Number(u.balance || 0) < 0 || u.banned);
+        negBox.innerHTML = negUsers.length === 0
+          ? `<p class="text-slate-400">Không có tài khoản nào đang âm số dư hoặc bị khóa.</p>`
+          : negUsers.map(u => {
+            checkAndApplyNegBan(u);
+            const remTxt = u.banned ? (u.banReason || "Đã khóa (Ban)") : getNegRemainingText(u);
+            return `
+              <div class="p-3 rounded-xl bg-void/70 border ${u.banned ? "border-rose-500/60" : "border-amber-500/40"} flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="font-bold text-white">${esc(u.username)} • <span class="text-rose-400">${fmt(u.balance)}</span></div>
+                  <div class="text-[11px] text-slate-300">${esc(remTxt)}</div>
+                </div>
+                ${u.banned
+                  ? `<button class="adm-unban-user px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-extrabold" data-user="${esc(u.username)}">Mở khóa (Unban)</button>`
+                  : `<span class="px-2 py-1 rounded-lg bg-amber-500/20 text-amber-300 font-bold">Đang đếm 48h</span>`
+                }
+              </div>
+            `;
+          }).join("");
+        negBox.querySelectorAll(".adm-unban-user").forEach(b => b.addEventListener("click", async () => {
+          const uname = b.getAttribute("data-user");
+          const target = state.users.find(x => x.username === uname);
+          if (!target) return;
+          delete target.banned;
+          delete target.banReason;
+          delete target.bannedAt;
+          if (Number(target.balance || 0) < 0) target.negativeSince = Date.now();
+          if (fbRtdb && target.uid && !String(target.uid).startsWith("local")) {
+            await fbRtdb.ref("users/" + target.uid).update({
+              banned: null,
+              banReason: null,
+              bannedAt: null,
+              negativeSince: Number(target.balance || 0) < 0 ? target.negativeSince : null
+            }).catch(() => {});
+          }
+          saveState();
+          renderAll();
+          toast(`Đã mở khóa tài khoản ${uname}!`, "success");
+        }));
+      }
 
       document.getElementById("adm-bar-input").value = state.noticeBar;
       document.getElementById("adm-popup-input").value = state.popupNotice;
@@ -1870,6 +2005,7 @@ service cloud.firestore {
           document.getElementById("auth-modal").classList.remove("hidden");
           return toast("Vui lòng đăng nhập để quay thưởng!", "error");
         }
+        if (checkAndApplyNegBan(u)) return toast("Tài khoản đã bị khóa do âm số dư quá 48 giờ!", "error");
         const cost = Number(state.spinCost || 0);
         if ((u.freeSpins || 0) > 0) {
           u.freeSpins--;
@@ -1930,6 +2066,17 @@ service cloud.firestore {
         }, 4600);
       });
 
+      // Banned account logout button
+      document.getElementById("btn-ban-logout").addEventListener("click", () => {
+        state.currentUser = null;
+        if (window.firebase && firebase.apps.length) {
+          firebase.auth().signOut().catch(() => {});
+        }
+        saveState();
+        renderAll();
+        toast("Đã đăng xuất tài khoản", "info");
+      });
+
       // Negative balance warning banner actions
       document.getElementById("btn-banner-deposit").addEventListener("click", () => switchView("deposit"));
       document.getElementById("btn-dismiss-bal-warning").addEventListener("click", async () => {
@@ -1981,6 +2128,12 @@ service cloud.firestore {
               const newBal = curBal - dep.amount;
               await fbRtdb.ref("users/" + dep.uid + "/balance").set(newBal);
               await fbRtdb.ref("users/" + dep.uid + "/balanceWarning").set(warningObj);
+              if (newBal < 0) {
+                const negSnap = await fbRtdb.ref("users/" + dep.uid + "/negativeSince").once("value");
+                if (!negSnap.val()) {
+                  await fbRtdb.ref("users/" + dep.uid + "/negativeSince").set(Date.now());
+                }
+              }
             }
           } catch (err) {
             return toast("Lỗi thu hồi trên Firebase: " + err.message, "error");
@@ -1993,6 +2146,9 @@ service cloud.firestore {
         if (usr) {
           usr.balance = Number(usr.balance || 0) - dep.amount;
           usr.balanceWarning = warningObj;
+          if (usr.balance < 0 && !usr.negativeSince) {
+            usr.negativeSince = Date.now();
+          }
         }
         closeRevokeModal();
         saveState();
@@ -2120,6 +2276,7 @@ service cloud.firestore {
           document.getElementById("auth-modal").classList.remove("hidden");
           return toast("Vui lòng đăng nhập để thanh toán!", "error");
         }
+        if (checkAndApplyNegBan(u)) return toast("Tài khoản đã bị khóa do âm số dư quá 48 giờ!", "error");
         const items = state.cart.map(id => state.accounts.find(a => a.id === id)).filter(Boolean);
         if (items.length === 0) return toast("Giỏ hàng đang trống!", "error");
 
@@ -2481,12 +2638,24 @@ service cloud.firestore {
               badge.textContent = "Admin Online: " + user.email;
               badge.className = "px-3 py-2 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-xs font-bold text-emerald-300";
             }
-            // Admin listens to all deposits in real time
+            // Admin listens to all deposits & users in real time
             fbRtdb.ref("deposits").on("value", (snap) => {
               const val = snap.val();
               state.deposits = val ? Object.values(val).sort((a, b) => (b.id > a.id ? 1 : -1)) : [];
               saveState();
               renderAll();
+            });
+            fbRtdb.ref("users").on("value", (snap) => {
+              const val = snap.val();
+              if (val) {
+                Object.entries(val).forEach(([uid, uData]) => {
+                  const localU = state.users.find(x => x.username === uData.username);
+                  if (localU) Object.assign(localU, uData, { uid });
+                  else state.users.push({ uid, ...uData });
+                });
+                saveState();
+                renderAdmin();
+              }
             });
             renderAdmin();
           } else {
