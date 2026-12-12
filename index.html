@@ -1123,7 +1123,22 @@ service cloud.firestore {
     }
 
     function syncUserData(localU, uData, uid) {
+      const fbBal = Number(uData.balance || 0);
+      const prevLocalBal = Number(localU.balance || 0);
+      const hadLastFb = typeof localU.lastFbBalance === "number";
+      const prevLastFb = localU.lastFbBalance;
       Object.assign(localU, uData, { uid });
+      if (hadLastFb) {
+        if (fbBal !== prevLastFb) {
+          localU.balance = prevLocalBal + (fbBal - prevLastFb);
+          localU.lastFbBalance = fbBal;
+        } else {
+          localU.balance = prevLocalBal;
+        }
+      } else {
+        localU.balance = fbBal;
+        localU.lastFbBalance = fbBal;
+      }
       if (!uData.balanceWarning) delete localU.balanceWarning;
       if (!uData.negativeSince) delete localU.negativeSince;
       if (!uData.banned) {
@@ -1133,7 +1148,7 @@ service cloud.firestore {
       }
     }
 
-    function syncActiveUserBalanceToFirebase(u) {
+    async function syncActiveUserBalanceToFirebase(u) {
       if (!u || !fbRtdb) return;
       const uid = u.uid || (window.firebase && firebase.auth().currentUser ? firebase.auth().currentUser.uid : null);
       if (!uid || String(uid).startsWith("local")) return;
@@ -1142,7 +1157,12 @@ service cloud.firestore {
         freeSpins: Number(u.freeSpins || 0)
       };
       if (Array.isArray(u.wonVouchers)) payload.wonVouchers = u.wonVouchers;
-      fbRtdb.ref("users/" + uid).update(payload).catch(() => {});
+      try {
+        await fbRtdb.ref("users/" + uid).update(payload);
+        u.lastFbBalance = Number(u.balance || 0);
+      } catch (err) {
+        console.warn("Sync balance to Firebase:", err);
+      }
     }
 
     function getActiveUser() {
@@ -2086,7 +2106,7 @@ service cloud.firestore {
             if (existing) {
               syncUserData(existing, userData, cred.user.uid);
             } else {
-              state.users.push({ uid: cred.user.uid, ...userData, password });
+              state.users.push({ uid: cred.user.uid, ...userData, lastFbBalance: Number(userData.balance || 0), password });
             }
             state.currentUser = username;
             saveState();
@@ -2430,7 +2450,8 @@ service cloud.firestore {
         }
 
         u.balance -= total;
-        syncActiveUserBalanceToFirebase(u);
+        saveState();
+        await syncActiveUserBalanceToFirebase(u);
         const orderItems = [];
         const uid = (fbRtdb && firebase.auth().currentUser) ? firebase.auth().currentUser.uid : null;
         for (const a of items) {
@@ -2821,7 +2842,7 @@ service cloud.firestore {
               if (uData) {
                 const localU = state.users.find(x => x.username === uData.username);
                 if (localU) syncUserData(localU, uData, user.uid);
-                else state.users.push({ uid: user.uid, ...uData });
+                else state.users.push({ uid: user.uid, ...uData, lastFbBalance: Number(uData.balance || 0) });
                 state.currentUser = uData.username;
                 saveState();
                 renderAll();
