@@ -565,6 +565,10 @@
           </div>
 
           <!-- Admin Revenue & Activity Stats -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div id="stat-period-label" class="text-xs text-purple-300 font-semibold">Thống kê tháng hiện tại (tự động reset ngày 01 hàng tháng)</div>
+            <button id="btn-reset-stats" type="button" class="px-3 py-1.5 rounded-xl bg-card border border-purple-700/60 hover:bg-purple-800/40 text-amber-300 text-xs font-bold transition">↻ Reset Tổng Nạp & Thu Hồi</button>
+          </div>
           <div id="adm-stats-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div class="bg-card border border-emerald-500/30 rounded-2xl p-4">
               <div class="text-[11px] text-slate-400 font-semibold">Tổng nạp đã duyệt</div>
@@ -1050,6 +1054,8 @@ service cloud.firestore {
       isSpinning: false,
       dismissedWarnings: [],
       walletLogs: [],
+      statsMonthKey: null,
+      statsResetAt: 0,
     };
 
     // --- SAFE STORAGE ---
@@ -1088,6 +1094,8 @@ service cloud.firestore {
           fbConfig: state.fbConfig,
           dismissedWarnings: state.dismissedWarnings,
           walletLogs: state.walletLogs,
+          statsMonthKey: state.statsMonthKey,
+          statsResetAt: state.statsResetAt,
         };
         localStorage.setItem("huygameshop_v2", JSON.stringify(toSave));
       } catch (e) {}
@@ -1733,9 +1741,33 @@ service cloud.firestore {
         document.getElementById(`adm-panel-${t}`).classList.toggle("hidden", !active);
       });
 
+      // Auto monthly reset on the 1st of each month
+      const _now = new Date();
+      const _curMonthKey = `${_now.getFullYear()}-${String(_now.getMonth() + 1).padStart(2, "0")}`;
+      if (!state.statsMonthKey) {
+        state.statsMonthKey = _curMonthKey;
+        saveState();
+      } else if (state.statsMonthKey !== _curMonthKey) {
+        state.statsMonthKey = _curMonthKey;
+        state.statsResetAt = new Date(_now.getFullYear(), _now.getMonth(), 1).getTime();
+        saveState();
+        if (state.adminLoggedIn && fbRtdb) pushPublicStateToFirebase(false);
+      }
+      const _resetAt = Number(state.statsResetAt || 0);
+      const _periodLabel = document.getElementById("stat-period-label");
+      if (_periodLabel) {
+        _periodLabel.textContent = _resetAt > 0
+          ? `Thống kê từ ${new Date(_resetAt).toLocaleString("vi-VN")} (Tự động reset ngày 01 hàng tháng)`
+          : `Thống kê tháng ${_now.getMonth() + 1}/${_now.getFullYear()} (Tự động reset ngày 01 hàng tháng)`;
+      }
+
       // Update Admin revenue stats & pending deposit badge
-      const totalApprovedDep = state.deposits.filter(d => d.approved && !d.revoked).reduce((s, d) => s + Number(d.amount || 0), 0);
-      const totalRevokedDep = state.deposits.filter(d => d.revoked).reduce((s, d) => s + Number(d.amount || 0), 0);
+      const totalApprovedDep = state.deposits
+        .filter(d => d.approved && !d.revoked && (!_resetAt || Number(d.approvedAtMs || 0) >= _resetAt))
+        .reduce((s, d) => s + Number(d.amount || 0), 0);
+      const totalRevokedDep = state.deposits
+        .filter(d => d.revoked && (!_resetAt || Number(d.revokedAtMs || 0) >= _resetAt))
+        .reduce((s, d) => s + Number(d.amount || 0), 0);
       const pendingDep = state.deposits.filter(d => !d.approved && !d.rejected && !d.revoked).length;
       const soldAccs = state.accounts.filter(a => a.sold);
       const soldRev = soldAccs.reduce((s, a) => s + Number(a.price || 0), 0);
@@ -1965,7 +1997,9 @@ service cloud.firestore {
             return toast("Bạn đang đăng nhập TK khách trên trình duyệt này! Hãy đăng nhập lại Admin.", "error");
           }
           try {
-            await fbRtdb.ref("deposits/" + dep.id + "/approved").set(true);
+            const approvedAtMs = Date.now();
+            await fbRtdb.ref("deposits/" + dep.id).update({ approved: true, approvedAtMs });
+            dep.approvedAtMs = approvedAtMs;
             if (dep.uid && !String(dep.uid).startsWith("local")) {
               const balSnap = await fbRtdb.ref("users/" + dep.uid + "/balance").once("value");
               const curBal = Number(balSnap.val() || 0);
@@ -1982,6 +2016,7 @@ service cloud.firestore {
           }
         }
         dep.approved = true;
+        if (!dep.approvedAtMs) dep.approvedAtMs = Date.now();
         const usr = state.users.find(u => u.username === dep.username);
         if (usr) {
           usr.balance = (usr.balance || 0) + dep.amount;
@@ -2419,6 +2454,17 @@ service cloud.firestore {
         toast("Đổi mật khẩu thành công!", "success");
       });
 
+      // Manual Reset Monthly Stats
+      document.getElementById("btn-reset-stats").addEventListener("click", () => {
+        const now = new Date();
+        state.statsMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+        state.statsResetAt = Date.now();
+        saveState();
+        renderAdmin();
+        pushPublicStateToFirebase(false);
+        toast("Đã reset Tổng nạp đã duyệt & Tổng tiền đã thu hồi về 0đ!", "success");
+      });
+
       // Test Admin Bell
       document.getElementById("btn-test-admin-bell").addEventListener("click", () => {
         playAdminBell();
@@ -2484,11 +2530,14 @@ service cloud.firestore {
             return toast("Bạn đang đăng nhập TK khách trên trình duyệt này! Hãy đăng nhập lại Admin.", "error");
           }
           try {
+            const revokedAtMs = Date.now();
             await fbRtdb.ref("deposits/" + dep.id).update({
               revoked: true,
               revokedReason: reason,
-              revokedAt: nowStr
+              revokedAt: nowStr,
+              revokedAtMs
             });
+            dep.revokedAtMs = revokedAtMs;
             const usrMatch = state.users.find(u => u.username === dep.username);
             const targetUid = (dep.uid && !String(dep.uid).startsWith("local")) ? dep.uid : (usrMatch && usrMatch.uid && !String(usrMatch.uid).startsWith("local") ? usrMatch.uid : null);
             if (targetUid) {
@@ -2512,6 +2561,7 @@ service cloud.firestore {
         dep.revoked = true;
         dep.revokedReason = reason;
         dep.revokedAt = nowStr;
+        if (!dep.revokedAtMs) dep.revokedAtMs = Date.now();
         const usr = state.users.find(u => u.username === dep.username);
         if (usr) {
           if (!fbRtdb) usr.balance = Number(usr.balance || 0) - dep.amount;
@@ -3100,6 +3150,8 @@ service cloud.firestore {
             state.vouchers = Array.isArray(d.vouchers) ? d.vouchers : [];
             if (typeof d.noticeBar === "string") state.noticeBar = d.noticeBar;
             if (typeof d.popupNotice === "string") state.popupNotice = d.popupNotice;
+            if (typeof d.statsMonthKey === "string") state.statsMonthKey = d.statsMonthKey;
+            if (typeof d.statsResetAt === "number") state.statsResetAt = d.statsResetAt;
             saveState();
             renderAll();
           }
@@ -3128,6 +3180,8 @@ service cloud.firestore {
         vouchers: state.vouchers,
         noticeBar: state.noticeBar,
         popupNotice: state.popupNotice,
+        statsMonthKey: state.statsMonthKey || null,
+        statsResetAt: Number(state.statsResetAt || 0),
         updatedAt: Date.now()
       }).then(() => {
         if (showMsg) toast("Đã đồng bộ dữ liệu lên Realtime Database cho mọi máy khách!", "success");
