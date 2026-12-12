@@ -1214,13 +1214,13 @@ service cloud.firestore {
       return Boolean(u.banned);
     }
 
-    function syncUserData(localU, uData, uid) {
+    function syncUserData(localU, uData, uid, forceExact = false) {
       const fbBal = Number(uData.balance || 0);
       const prevLocalBal = Number(localU.balance || 0);
       const hadLastFb = typeof localU.lastFbBalance === "number";
       const prevLastFb = localU.lastFbBalance;
       Object.assign(localU, uData, { uid });
-      if (hadLastFb) {
+      if (!forceExact && hadLastFb) {
         if (fbBal !== prevLastFb) {
           localU.balance = prevLocalBal + (fbBal - prevLastFb);
           localU.lastFbBalance = fbBal;
@@ -2000,15 +2000,21 @@ service cloud.firestore {
             const approvedAtMs = Date.now();
             await fbRtdb.ref("deposits/" + dep.id).update({ approved: true, approvedAtMs });
             dep.approvedAtMs = approvedAtMs;
-            if (dep.uid && !String(dep.uid).startsWith("local")) {
-              const balSnap = await fbRtdb.ref("users/" + dep.uid + "/balance").once("value");
+            const usrMatch = state.users.find(u => u.username === dep.username);
+            const targetUid = (dep.uid && !String(dep.uid).startsWith("local")) ? dep.uid : (usrMatch && usrMatch.uid && !String(usrMatch.uid).startsWith("local") ? usrMatch.uid : null);
+            if (targetUid) {
+              const balSnap = await fbRtdb.ref("users/" + targetUid + "/balance").once("value");
               const curBal = Number(balSnap.val() || 0);
               const newBal = curBal + dep.amount;
-              await fbRtdb.ref("users/" + dep.uid + "/balance").set(newBal);
+              await fbRtdb.ref("users/" + targetUid + "/balance").set(newBal);
               if (newBal >= 0) {
-                await fbRtdb.ref("users/" + dep.uid + "/negativeSince").remove().catch(() => {});
-                await fbRtdb.ref("users/" + dep.uid + "/banned").remove().catch(() => {});
-                await fbRtdb.ref("users/" + dep.uid + "/balanceWarning").remove().catch(() => {});
+                await fbRtdb.ref("users/" + targetUid + "/negativeSince").remove().catch(() => {});
+                await fbRtdb.ref("users/" + targetUid + "/banned").remove().catch(() => {});
+                await fbRtdb.ref("users/" + targetUid + "/balanceWarning").remove().catch(() => {});
+              }
+              if (usrMatch) {
+                usrMatch.balance = newBal;
+                usrMatch.lastFbBalance = newBal;
               }
             }
           } catch (err) {
@@ -2019,7 +2025,7 @@ service cloud.firestore {
         if (!dep.approvedAtMs) dep.approvedAtMs = Date.now();
         const usr = state.users.find(u => u.username === dep.username);
         if (usr) {
-          usr.balance = (usr.balance || 0) + dep.amount;
+          if (!fbRtdb) usr.balance = (usr.balance || 0) + dep.amount;
           if (usr.balance >= 0) {
             delete usr.negativeSince;
             delete usr.banned;
@@ -2552,7 +2558,10 @@ service cloud.firestore {
                   await fbRtdb.ref("users/" + targetUid + "/negativeSince").set(Date.now());
                 }
               }
-              if (usrMatch) usrMatch.balance = newBal;
+              if (usrMatch) {
+                usrMatch.balance = newBal;
+                usrMatch.lastFbBalance = newBal;
+              }
             }
           } catch (err) {
             return toast("Lỗi thu hồi trên Firebase: " + err.message, "error");
@@ -3084,8 +3093,8 @@ service cloud.firestore {
               if (val) {
                 Object.entries(val).forEach(([uid, uData]) => {
                   const localU = state.users.find(x => x.username === uData.username);
-                  if (localU) syncUserData(localU, uData, uid);
-                  else state.users.push({ uid, ...uData });
+                  if (localU) syncUserData(localU, uData, uid, true);
+                  else state.users.push({ uid, ...uData, lastFbBalance: Number(uData.balance || 0) });
                 });
                 saveState();
                 renderAdmin();
