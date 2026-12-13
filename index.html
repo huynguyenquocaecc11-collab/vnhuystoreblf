@@ -996,28 +996,46 @@ service cloud.firestore {
 
       <!-- Login Form -->
       <form id="form-login" class="space-y-3">
-        <input id="login-user" type="text" required placeholder="Email hoặc Tên đăng nhập" class="w-full bg-void border border-purple-800 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+        <input id="login-user" type="text" required placeholder="Tên đăng nhập hoặc Email" class="w-full bg-void border border-purple-800 rounded-xl px-3.5 py-2.5 text-sm text-white" />
         <input id="login-pass" type="password" required placeholder="Mật khẩu" class="w-full bg-void border border-purple-800 rounded-xl px-3.5 py-2.5 text-sm text-white" />
         <button type="submit" class="w-full py-2.5 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white font-bold text-sm">Đăng nhập ngay</button>
       </form>
 
-      <!-- Register Form (Real Email for Password Reset) -->
+      <!-- Register Form (Secret PIN + Optional Email) -->
       <form id="form-register" class="hidden space-y-3">
-        <input id="reg-user" type="text" required placeholder="Tên hiển thị (viết liền không dấu)" class="w-full bg-void border border-purple-800 rounded-xl px-3.5 py-2.5 text-sm text-white" />
-        <input id="reg-email" type="email" required placeholder="Email thật (dùng đăng nhập & khôi phục MK)" class="w-full bg-void border border-emerald-500/60 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+        <input id="reg-user" type="text" required placeholder="Tên đăng nhập (viết liền không dấu)" class="w-full bg-void border border-purple-800 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+        <input id="reg-email" type="email" placeholder="Email khôi phục MK (tùy chọn — nhập hoặc bỏ trống)" class="w-full bg-void border border-emerald-500/50 rounded-xl px-3.5 py-2.5 text-sm text-white" />
         <input id="reg-phone" type="text" placeholder="SĐT / Zalo (không bắt buộc)" class="w-full bg-void border border-purple-800 rounded-xl px-3.5 py-2.5 text-sm text-white" />
         <input id="reg-pass" type="password" required minlength="6" placeholder="Mật khẩu (tối thiểu 6 ký tự)" class="w-full bg-void border border-purple-800 rounded-xl px-3.5 py-2.5 text-sm text-white" />
-        <p class="text-[11px] text-emerald-300">* Nhập đúng Email thật để nhận link đổi mật khẩu khi quên.</p>
+        <div>
+          <input id="reg-pin" type="password" inputmode="numeric" minlength="4" maxlength="6" required placeholder="Mã PIN bảo mật (4-6 số, dùng khôi phục MK)" class="w-full bg-void border border-amber-500/60 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+          <p class="text-[11px] text-amber-300 mt-1">* Nhớ kỹ Mã PIN (và nên thêm Email) để lấy lại mật khẩu khi quên.</p>
+        </div>
         <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm">Tạo tài khoản (+1 lượt quay Free)</button>
       </form>
 
-      <!-- Forgot Password Form (Firebase Email Reset) -->
-      <form id="form-forgot" class="hidden space-y-3">
-        <p class="text-xs text-purple-200">Nhập <strong>Email</strong> bạn đã dùng để đăng ký tài khoản. Hệ thống sẽ gửi link đặt lại mật khẩu về hộp thư của bạn.</p>
-        <input id="fgt-email" type="email" required placeholder="Nhập Email đã đăng ký" class="w-full bg-void border border-amber-500/60 rounded-xl px-3.5 py-2.5 text-sm text-white" />
-        <button id="btn-send-reset-email" type="submit" class="w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm">Gửi link đặt lại mật khẩu qua Email</button>
-        <p class="text-[11px] text-slate-400">* Nếu không thấy trong Hộp thư đến, hãy kiểm tra thêm mục <strong>Thư rác (Spam)</strong>. Tài khoản cũ chưa gắn Email vui lòng nhắn Chat CSKH hoặc Zalo.</p>
-      </form>
+      <!-- Forgot Password Form (Both PIN & Email) -->
+      <div id="form-forgot" class="hidden space-y-3">
+        <div class="grid grid-cols-2 gap-1.5 bg-void p-1 rounded-xl border border-purple-800/60">
+          <button type="button" data-fgtmode="pin" class="fgt-mode-btn py-1.5 rounded-lg text-xs font-bold bg-amber-400 text-slate-950">Dùng Mã PIN</button>
+          <button type="button" data-fgtmode="email" class="fgt-mode-btn py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white">Dùng Email</button>
+        </div>
+
+        <form id="form-forgot-pin" class="space-y-3">
+          <p class="text-xs text-purple-200">Nhập tên tài khoản và <strong>Mã PIN bảo mật</strong> bạn đã đặt lúc đăng ký để đặt lại mật khẩu mới.</p>
+          <input id="fgt-user" type="text" required placeholder="Tên đăng nhập" class="w-full bg-void border border-purple-800 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+          <input id="fgt-pin" type="password" inputmode="numeric" required placeholder="Mã PIN đã đặt (4-6 số)" class="w-full bg-void border border-purple-800 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+          <input id="fgt-new-pass" type="password" required minlength="6" placeholder="Mật khẩu mới" class="w-full bg-void border border-purple-800 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm">Đặt lại mật khẩu</button>
+        </form>
+
+        <form id="form-forgot-email" class="hidden space-y-3">
+          <p class="text-xs text-purple-200">Nhập <strong>Email</strong> bạn đã gắn lúc đăng ký. Hệ thống sẽ gửi link đặt lại mật khẩu về hộp thư của bạn.</p>
+          <input id="fgt-email" type="email" required placeholder="Nhập Email đã đăng ký" class="w-full bg-void border border-emerald-500/60 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+          <button id="btn-send-reset-email" type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm">Gửi link đặt lại mật khẩu qua Email</button>
+          <p class="text-[11px] text-slate-400">* Kiểm tra thêm mục <strong>Thư rác (Spam)</strong> nếu chưa thấy trong Hộp thư đến.</p>
+        </form>
+      </div>
     </div>
   </div>
 
@@ -2960,24 +2978,30 @@ service cloud.firestore {
         const email = document.getElementById("reg-email").value.trim().toLowerCase();
         const phone = document.getElementById("reg-phone").value.trim();
         const password = document.getElementById("reg-pass").value;
-        if (!username) return toast("Tên hiển thị chỉ dùng chữ không dấu và số!", "error");
-        if (!email || !email.includes("@")) return toast("Vui lòng nhập Email hợp lệ!", "error");
+        const pin = document.getElementById("reg-pin").value.trim();
+        if (!username) return toast("Tên đăng nhập chỉ dùng chữ không dấu và số!", "error");
+        if (email && !email.includes("@")) return toast("Email không hợp lệ!", "error");
         if (password.length < 6) return toast("Mật khẩu phải từ 6 ký tự trở lên!", "error");
-        if (state.users.some(u => u.username === username || (u.email && u.email.toLowerCase() === email))) {
-          return toast("Tên hiển thị hoặc Email đã tồn tại!", "error");
+        if (pin.length < 4) return toast("Mã PIN bảo mật phải từ 4-6 ký tự!", "error");
+        if (state.users.some(u => u.username === username || (email && u.email && u.email.toLowerCase() === email))) {
+          return toast("Tên đăng nhập hoặc Email đã tồn tại!", "error");
         }
         let uid = "local-" + Date.now();
         if (window.firebase && firebase.apps.length) {
           try {
-            const cred = await firebase.auth().createUserWithEmailAndPassword(email, password);
+            const authEmail = email || `${username}@khach.huystore.vn`;
+            const cred = await firebase.auth().createUserWithEmailAndPassword(authEmail, password);
             uid = cred.user.uid;
-            await fbRtdb.ref("users/" + uid).set({ username, email, phone, balance: 0, freeSpins: 1 });
+            const fbUserPayload = { username, phone, pin, balance: 0, freeSpins: 1 };
+            if (email) fbUserPayload.email = email;
+            await fbRtdb.ref("users/" + uid).set(fbUserPayload);
           } catch (err) {
             const msg = err.code === "auth/email-already-in-use" ? "Email này đã được đăng ký!" : (err.message || err.code);
             return toast("Lỗi đăng ký Cloud: " + msg, "error");
           }
         }
-        const regLocal = { uid, username, email, phone, balance: 0, freeSpins: 1 };
+        const regLocal = { uid, username, phone, pin, balance: 0, freeSpins: 1 };
+        if (email) regLocal.email = email;
         if (!(window.firebase && firebase.apps.length)) regLocal.password = password;
         state.users.push(regLocal);
         state.currentUser = username;
@@ -2994,7 +3018,10 @@ service cloud.firestore {
         const password = document.getElementById("login-pass").value;
         if (window.firebase && firebase.apps.length) {
           try {
-            const fbEmail = loginInput.includes("@") ? loginInput : `${loginInput}@khach.huystore.vn`;
+            const matchedLocal = state.users.find(x => x.username === loginInput && x.email);
+            const fbEmail = loginInput.includes("@")
+              ? loginInput
+              : (matchedLocal ? matchedLocal.email.toLowerCase() : `${loginInput}@khach.huystore.vn`);
             const cred = await firebase.auth().signInWithEmailAndPassword(fbEmail, password);
             const snap = await fbRtdb.ref("users/" + cred.user.uid).once("value");
             const fallbackName = loginInput.includes("@") ? loginInput.split("@")[0].replace(/[^a-z0-9_]/g, "") : loginInput;
@@ -3027,7 +3054,30 @@ service cloud.firestore {
         toast(`Chào mừng ${u.username} quay trở lại!`, "success");
       });
 
-      document.getElementById("form-forgot").addEventListener("submit", async e => {
+      document.querySelectorAll(".fgt-mode-btn").forEach(btn => btn.addEventListener("click", () => {
+        const mode = btn.getAttribute("data-fgtmode");
+        document.querySelectorAll(".fgt-mode-btn").forEach(b => {
+          const active = b === btn;
+          b.className = `fgt-mode-btn py-1.5 rounded-lg text-xs font-bold ${active ? (mode === "email" ? "bg-emerald-500 text-slate-950" : "bg-amber-400 text-slate-950") : "text-slate-300 hover:text-white"}`;
+        });
+        document.getElementById("form-forgot-pin").classList.toggle("hidden", mode !== "pin");
+        document.getElementById("form-forgot-email").classList.toggle("hidden", mode !== "email");
+      }));
+
+      document.getElementById("form-forgot-pin").addEventListener("submit", e => {
+        e.preventDefault();
+        const username = document.getElementById("fgt-user").value.trim().toLowerCase();
+        const pin = document.getElementById("fgt-pin").value.trim();
+        const newPass = document.getElementById("fgt-new-pass").value;
+        const u = state.users.find(x => x.username === username && x.pin === pin);
+        if (!u) return toast("Sai tên tài khoản hoặc Mã PIN bảo mật!", "error");
+        u.password = newPass;
+        saveState();
+        e.target.reset();
+        toast("Đặt lại mật khẩu thành công! Hãy đăng nhập lại.", "success");
+      });
+
+      document.getElementById("form-forgot-email").addEventListener("submit", async e => {
         e.preventDefault();
         const email = document.getElementById("fgt-email").value.trim().toLowerCase();
         if (!email || !email.includes("@")) return toast("Vui lòng nhập Email hợp lệ!", "error");
