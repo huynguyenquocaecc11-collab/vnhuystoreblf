@@ -2296,6 +2296,100 @@ service cloud.firestore {
     }
 
     // --- ADMIN ---
+    // Admin Image Picker: compress & preview immediately on select
+    let pendingAccImgData = null;
+    let pendingExtraImgs = [];
+
+    function renderAdmExtraPreview() {
+      const box = document.getElementById("adm-extra-preview");
+      if (!box) return;
+      if (!pendingExtraImgs.length) {
+        box.classList.add("hidden");
+        box.innerHTML = "";
+        return;
+      }
+      box.classList.remove("hidden");
+      box.innerHTML = pendingExtraImgs.map((src, idx) => `
+        <div class="relative group rounded-lg overflow-hidden border border-purple-700/60 h-14 bg-void">
+          <img src="${safeImg(src)}" alt="Extra ${idx + 1}" class="w-full h-full object-cover" />
+          <button type="button" class="adm-rm-extra absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/80 text-rose-300 text-[10px] font-bold flex items-center justify-center" data-idx="${idx}">×</button>
+        </div>
+      `).join("");
+      box.querySelectorAll(".adm-rm-extra").forEach(btn => btn.addEventListener("click", () => {
+        const i = Number(btn.getAttribute("data-idx"));
+        pendingExtraImgs.splice(i, 1);
+        renderAdmExtraPreview();
+      }));
+    }
+
+    function resetAdmAccForm() {
+      state.editingAccId = null;
+      pendingAccImgData = null;
+      pendingExtraImgs = [];
+      const formEl = document.getElementById("adm-add-acc-form");
+      if (formEl) formEl.reset();
+      document.getElementById("adm-img-preview").classList.add("hidden");
+      document.getElementById("adm-img-preview").src = "";
+      renderAdmExtraPreview();
+      document.getElementById("adm-acc-form-title").textContent = "+ Đăng Acc Mới (Lấy ảnh từ máy)";
+      document.getElementById("adm-acc-submit-btn").textContent = "Đăng lên Shop";
+      document.getElementById("btn-cancel-edit-acc").classList.add("hidden");
+      document.getElementById("adm-acc-user").placeholder = "Tài khoản game";
+      document.getElementById("adm-acc-pass").placeholder = "Mật khẩu game";
+    }
+
+    function startEditAcc(editId) {
+      const a = state.accounts.find(x => x.id === editId);
+      if (!a) return;
+      state.editingAccId = a.id;
+      document.getElementById("adm-game").value = a.game || "Blox Fruits";
+      document.getElementById("adm-code").value = a.code || "";
+      document.getElementById("adm-rank").value = a.rank || "";
+      document.getElementById("adm-title").value = a.title || "";
+      document.getElementById("adm-price").value = a.price || "";
+      document.getElementById("adm-original-price").value = a.originalPrice || "";
+      document.getElementById("adm-anim").value = a.anim || "kenburns";
+      document.getElementById("adm-flash-sale").checked = Boolean(a.flashSale);
+      if (a.flashSale && a.flashEndAt && Number(a.flashEndAt) > Date.now()) {
+        document.getElementById("adm-flash-hours").value = ((Number(a.flashEndAt) - Date.now()) / 3600000).toFixed(1);
+      } else {
+        document.getElementById("adm-flash-hours").value = "";
+      }
+      document.getElementById("adm-details").value = a.details || "";
+      document.getElementById("adm-acc-user").value = "";
+      document.getElementById("adm-acc-pass").value = "";
+      document.getElementById("adm-acc-user").placeholder = "Để trống = giữ nguyên TK";
+      document.getElementById("adm-acc-pass").placeholder = "Để trống = giữ nguyên MK";
+
+      pendingAccImgData = a.img || null;
+      const previewEl = document.getElementById("adm-img-preview");
+      if (pendingAccImgData) {
+        previewEl.src = pendingAccImgData;
+        previewEl.classList.remove("hidden");
+      } else {
+        previewEl.classList.add("hidden");
+      }
+      pendingExtraImgs = Array.isArray(a.extraImgs) ? [...a.extraImgs] : [];
+      renderAdmExtraPreview();
+
+      document.getElementById("adm-acc-form-title").textContent = "✏️ Đang Sửa Acc: " + a.code;
+      document.getElementById("adm-acc-submit-btn").textContent = "Lưu Thay Đổi";
+      document.getElementById("btn-cancel-edit-acc").classList.remove("hidden");
+      renderAdmin();
+      document.getElementById("adm-add-acc-form").scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+      if (fbRtdb && firebase.auth().currentUser && firebase.auth().currentUser.email === "huynguyenquocaecc11@gmail.com") {
+        fbRtdb.ref("acc_secrets/" + a.id).once("value").then(snap => {
+          if (state.editingAccId !== a.id) return;
+          const sec = snap.val();
+          if (sec) {
+            if (sec.accUser) document.getElementById("adm-acc-user").value = sec.accUser;
+            if (sec.accPass) document.getElementById("adm-acc-pass").value = sec.accPass;
+          }
+        }).catch(() => {});
+      }
+    }
+
     function renderAdmin() {
       document.getElementById("admin-lock-screen").classList.toggle("hidden", state.adminLoggedIn);
       document.getElementById("admin-dashboard").classList.toggle("hidden", !state.adminLoggedIn);
@@ -2885,7 +2979,9 @@ service cloud.firestore {
             return toast("Lỗi đăng ký Cloud: " + (err.message || err.code), "error");
           }
         }
-        state.users.push({ uid, username, phone, password, pin, balance: 0, freeSpins: 1 });
+        const regLocal = { uid, username, phone, pin, balance: 0, freeSpins: 1 };
+        if (!(window.firebase && firebase.apps.length)) regLocal.password = password;
+        state.users.push(regLocal);
         state.currentUser = username;
         saveState();
         e.target.reset();
@@ -2906,9 +3002,10 @@ service cloud.firestore {
             const userData = snap.val() || { username, phone: "", balance: 0, freeSpins: 0 };
             const existing = state.users.find(x => x.username === username);
             if (existing) {
+              delete existing.password;
               syncUserData(existing, userData, cred.user.uid);
             } else {
-              state.users.push({ uid: cred.user.uid, ...userData, lastFbBalance: Number(userData.balance || 0), password });
+              state.users.push({ uid: cred.user.uid, ...userData, lastFbBalance: Number(userData.balance || 0) });
             }
             state.currentUser = username;
             saveState();
@@ -3516,25 +3613,61 @@ service cloud.firestore {
           return toast(`Số dư ví thiếu ${fmt(total - u.balance)}. Vui lòng nạp thêm!`, "error");
         }
 
-        u.balance -= total;
-        saveState();
-        await syncActiveUserBalanceToFirebase(u);
+        const btnCheckout = document.getElementById("btn-checkout-wallet");
+        if (btnCheckout) {
+          if (btnCheckout.disabled) return;
+          btnCheckout.disabled = true;
+        }
         const orderItems = [];
+        const boughtItems = [];
+        const failedIds = new Set();
         const uid = (fbRtdb && firebase.auth().currentUser) ? firebase.auth().currentUser.uid : null;
-        for (const a of items) {
-          a.sold = true;
-          state.soldIds[a.id] = true;
-          let sec = { accUser: "Nhắn Zalo 0975898089", accPass: "Kèm mã đơn" };
-          if (uid) {
-            try {
-              await fbRtdb.ref("sold_accounts/" + a.id).set({ uid, buyer: u.username, at: Date.now() });
-              const secSnap = await fbRtdb.ref("acc_secrets/" + a.id).once("value");
-              if (secSnap.val()) sec = secSnap.val();
-            } catch (err) {
-              console.warn("Secret fetch:", err);
+        try {
+          for (const a of items) {
+            if (a.sold || state.soldIds[a.id]) {
+              failedIds.add(a.id);
+              continue;
             }
+            let sec = { accUser: "Nhắn Zalo 0975898089", accPass: "Kèm mã đơn" };
+            if (uid) {
+              try {
+                await fbRtdb.ref("sold_accounts/" + a.id).set({ uid, buyer: u.username, at: Date.now() });
+              } catch (err) {
+                console.warn("Account already sold or blocked:", a.id, err);
+                a.sold = true;
+                state.soldIds[a.id] = true;
+                failedIds.add(a.id);
+                continue;
+              }
+              try {
+                const secSnap = await fbRtdb.ref("acc_secrets/" + a.id).once("value");
+                if (secSnap.val()) sec = secSnap.val();
+              } catch (err) {
+                console.warn("Secret fetch:", err);
+              }
+            }
+            a.sold = true;
+            state.soldIds[a.id] = true;
+            boughtItems.push(a);
+            orderItems.push({ code: a.code, title: a.title, price: a.price, accUser: sec.accUser, accPass: sec.accPass });
           }
-          orderItems.push({ code: a.code, title: a.title, price: a.price, accUser: sec.accUser, accPass: sec.accPass });
+          if (boughtItems.length === 0) {
+            state.cart = state.cart.filter(id => !failedIds.has(id));
+            saveState();
+            renderAll();
+            return toast("Acc trong giỏ vừa có người khác mua trước! Số dư của bạn chưa bị trừ.", "error");
+          }
+          let actualTotal = boughtItems.reduce((s, a) => s + getEffectivePrice(a), 0);
+          if (state.appliedVoucher) {
+            const cut = state.appliedVoucher.type === "percent" ? Math.round(actualTotal * state.appliedVoucher.value / 100) : state.appliedVoucher.value;
+            actualTotal = Math.max(0, actualTotal - cut);
+          }
+          u.balance -= actualTotal;
+          saveState();
+          await syncActiveUserBalanceToFirebase(u);
+          total = actualTotal;
+        } finally {
+          if (btnCheckout) btnCheckout.disabled = false;
         }
         const newOrder = {
           id: "ord-" + Date.now(),
@@ -3545,6 +3678,9 @@ service cloud.firestore {
         };
         if (total > 0) {
           addWalletLog(u.username, -total, `Mua ${orderItems.length} acc (${newOrder.code})`, orderItems.map(i => i.code).join(", "));
+        }
+        if (failedIds.size > 0) {
+          toast("Một số acc trong giỏ vừa có người mua trước, hệ thống chỉ thanh toán các acc còn lại.", "info");
         }
         pushPublicFeed(`🛒 ${maskName(u.username)} vừa mua ${orderItems.map(i => i.code).join(", ")} (${fmt(total)})`, false);
         state.orders.unshift(newOrder);
@@ -3588,99 +3724,7 @@ service cloud.firestore {
         renderAdmin();
       }));
 
-      // Admin Image Picker: compress & preview immediately on select
-      let pendingAccImgData = null;
-      let pendingExtraImgs = [];
 
-      function renderAdmExtraPreview() {
-        const box = document.getElementById("adm-extra-preview");
-        if (!box) return;
-        if (!pendingExtraImgs.length) {
-          box.classList.add("hidden");
-          box.innerHTML = "";
-          return;
-        }
-        box.classList.remove("hidden");
-        box.innerHTML = pendingExtraImgs.map((src, idx) => `
-          <div class="relative group rounded-lg overflow-hidden border border-purple-700/60 h-14 bg-void">
-            <img src="${safeImg(src)}" alt="Extra ${idx + 1}" class="w-full h-full object-cover" />
-            <button type="button" class="adm-rm-extra absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/80 text-rose-300 text-[10px] font-bold flex items-center justify-center" data-idx="${idx}">×</button>
-          </div>
-        `).join("");
-        box.querySelectorAll(".adm-rm-extra").forEach(btn => btn.addEventListener("click", () => {
-          const i = Number(btn.getAttribute("data-idx"));
-          pendingExtraImgs.splice(i, 1);
-          renderAdmExtraPreview();
-        }));
-      }
-
-      function resetAdmAccForm() {
-        state.editingAccId = null;
-        pendingAccImgData = null;
-        pendingExtraImgs = [];
-        const formEl = document.getElementById("adm-add-acc-form");
-        if (formEl) formEl.reset();
-        document.getElementById("adm-img-preview").classList.add("hidden");
-        document.getElementById("adm-img-preview").src = "";
-        renderAdmExtraPreview();
-        document.getElementById("adm-acc-form-title").textContent = "+ Đăng Acc Mới (Lấy ảnh từ máy)";
-        document.getElementById("adm-acc-submit-btn").textContent = "Đăng lên Shop";
-        document.getElementById("btn-cancel-edit-acc").classList.add("hidden");
-        document.getElementById("adm-acc-user").placeholder = "Tài khoản game";
-        document.getElementById("adm-acc-pass").placeholder = "Mật khẩu game";
-      }
-
-      function startEditAcc(editId) {
-        const a = state.accounts.find(x => x.id === editId);
-        if (!a) return;
-        state.editingAccId = a.id;
-        document.getElementById("adm-game").value = a.game || "Blox Fruits";
-        document.getElementById("adm-code").value = a.code || "";
-        document.getElementById("adm-rank").value = a.rank || "";
-        document.getElementById("adm-title").value = a.title || "";
-        document.getElementById("adm-price").value = a.price || "";
-        document.getElementById("adm-original-price").value = a.originalPrice || "";
-        document.getElementById("adm-anim").value = a.anim || "kenburns";
-        document.getElementById("adm-flash-sale").checked = Boolean(a.flashSale);
-        if (a.flashSale && a.flashEndAt && Number(a.flashEndAt) > Date.now()) {
-          document.getElementById("adm-flash-hours").value = ((Number(a.flashEndAt) - Date.now()) / 3600000).toFixed(1);
-        } else {
-          document.getElementById("adm-flash-hours").value = "";
-        }
-        document.getElementById("adm-details").value = a.details || "";
-        document.getElementById("adm-acc-user").value = "";
-        document.getElementById("adm-acc-pass").value = "";
-        document.getElementById("adm-acc-user").placeholder = "Để trống = giữ nguyên TK";
-        document.getElementById("adm-acc-pass").placeholder = "Để trống = giữ nguyên MK";
-
-        pendingAccImgData = a.img || null;
-        const previewEl = document.getElementById("adm-img-preview");
-        if (pendingAccImgData) {
-          previewEl.src = pendingAccImgData;
-          previewEl.classList.remove("hidden");
-        } else {
-          previewEl.classList.add("hidden");
-        }
-        pendingExtraImgs = Array.isArray(a.extraImgs) ? [...a.extraImgs] : [];
-        renderAdmExtraPreview();
-
-        document.getElementById("adm-acc-form-title").textContent = "✏️ Đang Sửa Acc: " + a.code;
-        document.getElementById("adm-acc-submit-btn").textContent = "Lưu Thay Đổi";
-        document.getElementById("btn-cancel-edit-acc").classList.remove("hidden");
-        renderAdmin();
-        document.getElementById("adm-add-acc-form").scrollIntoView({ behavior: "smooth", block: "nearest" });
-
-        if (fbRtdb && firebase.auth().currentUser && firebase.auth().currentUser.email === "huynguyenquocaecc11@gmail.com") {
-          fbRtdb.ref("acc_secrets/" + a.id).once("value").then(snap => {
-            if (state.editingAccId !== a.id) return;
-            const sec = snap.val();
-            if (sec) {
-              if (sec.accUser) document.getElementById("adm-acc-user").value = sec.accUser;
-              if (sec.accPass) document.getElementById("adm-acc-pass").value = sec.accPass;
-            }
-          }).catch(() => {});
-        }
-      }
 
       document.getElementById("btn-cancel-edit-acc").addEventListener("click", () => {
         resetAdmAccForm();
