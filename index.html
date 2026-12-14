@@ -803,16 +803,20 @@
           <!-- Admin Tab: Voucher -->
           <div id="adm-panel-voucher" class="hidden grid grid-cols-1 md:grid-cols-2 gap-5">
             <form id="adm-add-voucher-form" class="bg-card border border-purple-800/50 rounded-2xl p-5 space-y-3 h-fit">
-              <h3 class="font-bold text-base text-white">+ Tạo Mã Voucher Mới</h3>
+              <h3 id="adm-vch-form-title" class="font-bold text-base text-white">+ Tạo Mã Voucher Mới</h3>
               <input id="vch-code" type="text" required placeholder="Mã Voucher (VD: HUY20)" class="w-full bg-void border border-purple-800 rounded-xl px-3 py-2 text-sm text-white uppercase" />
               <div class="grid grid-cols-2 gap-2">
                 <select id="vch-type" class="bg-void border border-purple-800 rounded-xl px-3 py-2 text-sm text-white">
                   <option value="percent">Giảm theo %</option>
                   <option value="fixed">Giảm tiền (VNĐ)</option>
                 </select>
-                <input id="vch-val" type="number" required placeholder="Giá trị (VD: 20 hoặc 50000)" class="bg-void border border-purple-800 rounded-xl px-3 py-2 text-sm text-white" />
+                <input id="vch-val" type="number" required placeholder="Giá trị (VD: 20 hoặc 50000)" class="w-full bg-void border border-purple-800 rounded-xl px-3 py-2 text-sm text-white" />
               </div>
-              <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-sm">Tạo Voucher</button>
+              <input id="vch-limit" type="number" min="0" placeholder="Giới hạn lượt nhập (0 hoặc trống = không giới hạn)" class="w-full bg-void border border-purple-800 rounded-xl px-3 py-2 text-sm text-white" />
+              <div class="flex gap-2">
+                <button id="adm-vch-submit-btn" type="submit" class="flex-1 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm">Tạo Voucher</button>
+                <button id="btn-cancel-edit-vch" type="button" class="hidden px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm">Hủy sửa</button>
+              </div>
             </form>
             <div class="bg-card border border-purple-800/50 rounded-2xl p-5 space-y-3">
               <h3 class="font-bold text-base text-white">Voucher đang hoạt động</h3>
@@ -1258,6 +1262,8 @@ service cloud.firestore {
       sortBy: "default",
       favorites: [],
       editingAccId: null,
+      editingVoucherId: null,
+      voucherUses: {},
       userChat: null,
       adminChats: {},
       activeChatUid: null,
@@ -2405,6 +2411,56 @@ service cloud.firestore {
       }
     }
 
+    function getVoucherUsedCount(v) {
+      if (!v) return 0;
+      const localUsed = Number(v.usedCount || 0);
+      const fbMap = (state.voucherUses && v.id && state.voucherUses[v.id]) ? state.voucherUses[v.id] : null;
+      const fbUsed = fbMap ? Object.keys(fbMap).length : 0;
+      return Math.max(localUsed, fbUsed);
+    }
+
+    function hasUserUsedVoucher(v, u) {
+      if (!v || !u) return false;
+      const uid = (window.firebase && firebase.apps.length && firebase.auth().currentUser) ? firebase.auth().currentUser.uid : u.uid;
+      if (uid && v.id && state.voucherUses && state.voucherUses[v.id] && state.voucherUses[v.id][uid]) {
+        return true;
+      }
+      if (Array.isArray(u.usedVouchers) && u.usedVouchers.includes(v.code)) {
+        return true;
+      }
+      if (Array.isArray(state.orders) && state.orders.some(o => o.username === u.username && o.voucherCode === v.code)) {
+        return true;
+      }
+      return false;
+    }
+
+    function resetAdmVoucherForm() {
+      state.editingVoucherId = null;
+      const f = document.getElementById("adm-add-voucher-form");
+      if (f) f.reset();
+      const titleEl = document.getElementById("adm-vch-form-title");
+      const btnEl = document.getElementById("adm-vch-submit-btn");
+      const cancelEl = document.getElementById("btn-cancel-edit-vch");
+      if (titleEl) titleEl.textContent = "+ Tạo Mã Voucher Mới";
+      if (btnEl) btnEl.textContent = "Tạo Voucher";
+      if (cancelEl) cancelEl.classList.add("hidden");
+    }
+
+    function startEditVoucher(editId) {
+      const v = state.vouchers.find(x => x.id === editId);
+      if (!v) return;
+      state.editingVoucherId = v.id;
+      document.getElementById("vch-code").value = v.code || "";
+      document.getElementById("vch-type").value = v.type || "percent";
+      document.getElementById("vch-val").value = v.value || "";
+      document.getElementById("vch-limit").value = Number(v.maxUses || 0) > 0 ? Number(v.maxUses) : "";
+      document.getElementById("adm-vch-form-title").textContent = "✏️ Đang Sửa Voucher: " + v.code;
+      document.getElementById("adm-vch-submit-btn").textContent = "Lưu Thay Đổi";
+      document.getElementById("btn-cancel-edit-vch").classList.remove("hidden");
+      renderAdmin();
+      document.getElementById("adm-add-voucher-form").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
     function renderAdmin() {
       document.getElementById("admin-lock-screen").classList.toggle("hidden", state.adminLoggedIn);
       document.getElementById("admin-dashboard").classList.toggle("hidden", !state.adminLoggedIn);
@@ -2586,17 +2642,34 @@ service cloud.firestore {
 
       // Vouchers
       const vBox = document.getElementById("adm-voucher-list");
-      vBox.innerHTML = state.vouchers.map(v => `
-        <div class="p-3 rounded-xl bg-void/70 border border-purple-900/50 flex items-center justify-between">
-          <div>
+      vBox.innerHTML = state.vouchers.map(v => {
+        const used = getVoucherUsedCount(v);
+        const lim = Number(v.maxUses || 0);
+        const exhausted = lim > 0 && used >= lim;
+        const limitBadge = lim > 0
+          ? `<span class="text-[11px] ml-2 px-2 py-0.5 rounded-full font-bold ${exhausted ? "bg-rose-500/20 text-rose-300" : "bg-cyan-500/20 text-cyan-300"}">${used}/${lim} lượt${exhausted ? " (Hết)" : ""}</span>`
+          : `<span class="text-[11px] ml-2 text-slate-400">(${used} lượt / ∞)</span>`;
+        return `
+        <div class="p-3 rounded-xl bg-void/70 border ${state.editingVoucherId === v.id ? "border-cyan-400" : "border-purple-900/50"} flex items-center justify-between gap-2">
+          <div class="min-w-0">
             <strong class="text-amber-300 font-mono">${esc(v.code)}</strong>
             <span class="text-xs text-slate-300 ml-2">Giảm ${v.type === "percent" ? esc(v.value) + "%" : fmt(v.value)}</span>
+            ${limitBadge}
           </div>
-          <button class="adm-del-vch px-2 py-1 rounded bg-rose-500/20 text-rose-300 text-xs font-bold" data-id="${esc(v.id)}">Xóa</button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button class="adm-edit-vch px-2 py-1 rounded bg-cyan-500/20 text-cyan-300 text-xs font-bold" data-id="${esc(v.id)}">Sửa</button>
+            <button class="adm-del-vch px-2 py-1 rounded bg-rose-500/20 text-rose-300 text-xs font-bold" data-id="${esc(v.id)}">Xóa</button>
+          </div>
         </div>
-      `).join("");
+      `;
+      }).join("");
+      vBox.querySelectorAll(".adm-edit-vch").forEach(b => b.addEventListener("click", () => {
+        startEditVoucher(b.getAttribute("data-id"));
+      }));
       vBox.querySelectorAll(".adm-del-vch").forEach(b => b.addEventListener("click", () => {
-        state.vouchers = state.vouchers.filter(x => x.id !== b.getAttribute("data-id"));
+        const delId = b.getAttribute("data-id");
+        if (state.editingVoucherId === delId) resetAdmVoucherForm();
+        state.vouchers = state.vouchers.filter(x => x.id !== delId);
         saveState();
         pushPublicStateToFirebase(false);
         renderAll();
@@ -3650,6 +3723,13 @@ service cloud.firestore {
         const u = getActiveUser();
         const v = state.vouchers.find(x => x.code === code) || (u && Array.isArray(u.wonVouchers) ? u.wonVouchers.find(x => x.code === code) : null);
         if (!v) return toast("Mã Voucher không hợp lệ hoặc đã hết hạn!", "error");
+        const lim = Number(v.maxUses || 0);
+        if (lim > 0 && getVoucherUsedCount(v) >= lim) {
+          return toast("VOUCHER HẾT MẤT RỒI", "error");
+        }
+        if (u && hasUserUsedVoucher(v, u)) {
+          return toast("Bạn đã sử dụng mã Voucher này rồi!", "error");
+        }
         state.appliedVoucher = v;
         renderCart();
         toast(`Đã áp dụng mã ${v.code}!`, "success");
@@ -3667,7 +3747,20 @@ service cloud.firestore {
 
         let total = items.reduce((s, a) => s + getEffectivePrice(a), 0);
         if (state.appliedVoucher) {
-          const cut = state.appliedVoucher.type === "percent" ? Math.round(total * state.appliedVoucher.value / 100) : state.appliedVoucher.value;
+          const liveV = state.vouchers.find(x => x.id === state.appliedVoucher.id || x.code === state.appliedVoucher.code) || state.appliedVoucher;
+          const lim = Number(liveV.maxUses || 0);
+          if (lim > 0 && getVoucherUsedCount(liveV) >= lim) {
+            state.appliedVoucher = null;
+            renderCart();
+            return toast("VOUCHER HẾT MẤT RỒI", "error");
+          }
+          if (hasUserUsedVoucher(liveV, u)) {
+            state.appliedVoucher = null;
+            renderCart();
+            return toast("Bạn đã sử dụng mã Voucher này rồi!", "error");
+          }
+          state.appliedVoucher = liveV;
+          const cut = liveV.type === "percent" ? Math.round(total * liveV.value / 100) : liveV.value;
           total = Math.max(0, total - cut);
         }
         if (u.balance < total) {
@@ -3737,7 +3830,8 @@ service cloud.firestore {
           code: "#DH" + Math.floor(1000 + Math.random() * 9000),
           username: u.username,
           items: orderItems,
-          total
+          total,
+          voucherCode: state.appliedVoucher ? state.appliedVoucher.code : ""
         };
         if (total > 0) {
           addWalletLog(u.username, -total, `Mua ${orderItems.length} acc (${newOrder.code})`, orderItems.map(i => i.code).join(", "));
@@ -3749,6 +3843,31 @@ service cloud.firestore {
         state.orders.unshift(newOrder);
         if (uid) {
           fbRtdb.ref("orders/" + uid + "/" + newOrder.id).set(newOrder).catch(() => {});
+        }
+        if (state.appliedVoucher) {
+          const appliedCode = state.appliedVoucher.code;
+          if (!Array.isArray(u.usedVouchers)) u.usedVouchers = [];
+          if (!u.usedVouchers.includes(appliedCode)) u.usedVouchers.push(appliedCode);
+          if (Array.isArray(u.wonVouchers)) {
+            const beforeLen = u.wonVouchers.length;
+            u.wonVouchers = u.wonVouchers.filter(wv => wv.code !== appliedCode);
+            if (u.wonVouchers.length !== beforeLen && fbRtdb && uid) {
+              fbRtdb.ref("users/" + uid + "/wonVouchers").set(u.wonVouchers).catch(() => {});
+            }
+          }
+          const usedV = state.vouchers.find(x => x.id === state.appliedVoucher.id || x.code === state.appliedVoucher.code) || state.appliedVoucher;
+          if (usedV) {
+            usedV.usedCount = Number(usedV.usedCount || 0) + 1;
+            if (usedV.id) {
+              if (!state.voucherUses[usedV.id]) state.voucherUses[usedV.id] = {};
+              if (uid) {
+                state.voucherUses[usedV.id][uid] = { uid, username: u.username, at: Date.now() };
+                if (fbRtdb) {
+                  fbRtdb.ref("voucher_uses/" + usedV.id + "/" + uid).set({ uid, username: u.username, at: Date.now() }).catch(() => {});
+                }
+              }
+            }
+          }
         }
         state.cart = [];
         state.appliedVoucher = null;
@@ -4052,14 +4171,51 @@ service cloud.firestore {
         toast("Đã thêm ô vào Vòng quay!", "success");
       });
 
+      document.getElementById("btn-cancel-edit-vch").addEventListener("click", () => {
+        resetAdmVoucherForm();
+        renderAdmin();
+      });
+
       document.getElementById("adm-add-voucher-form").addEventListener("submit", e => {
         e.preventDefault();
         const code = document.getElementById("vch-code").value.trim().toUpperCase();
         const type = document.getElementById("vch-type").value;
         const value = Number(document.getElementById("vch-val").value);
-        state.vouchers.push({ id: "v-" + Date.now(), code, type, value });
+        const maxUsesRaw = Number(document.getElementById("vch-limit").value || 0);
+        const maxUses = maxUsesRaw > 0 ? Math.floor(maxUsesRaw) : 0;
+
+        if (!code) return toast("Vui lòng nhập mã Voucher!", "error");
+        if (isNaN(value) || value <= 0) return toast("Giá trị giảm phải lớn hơn 0!", "error");
+
+        if (state.editingVoucherId) {
+          const idx = state.vouchers.findIndex(x => x.id === state.editingVoucherId);
+          if (idx === -1) {
+            resetAdmVoucherForm();
+            return toast("Không tìm thấy Voucher để sửa!", "error");
+          }
+          const existing = state.vouchers[idx];
+          state.vouchers[idx] = {
+            ...existing,
+            code,
+            type,
+            value,
+            maxUses,
+            usedCount: Number(existing.usedCount || 0)
+          };
+          saveState();
+          resetAdmVoucherForm();
+          renderAdmin();
+          pushPublicStateToFirebase(false);
+          toast(`Đã cập nhật Voucher ${code}!`, "success");
+          return;
+        }
+
+        if (state.vouchers.some(x => x.code === code)) {
+          return toast("Mã Voucher này đã tồn tại!", "error");
+        }
+        state.vouchers.push({ id: "v-" + Date.now(), code, type, value, maxUses, usedCount: 0 });
         saveState();
-        e.target.reset();
+        resetAdmVoucherForm();
         renderAdmin();
         pushPublicStateToFirebase(false);
         toast(`Đã tạo Voucher ${code}!`, "success");
@@ -4270,6 +4426,11 @@ service cloud.firestore {
           saveState();
           renderAll();
         });
+
+        fbRtdb.ref("voucher_uses").on("value", (snap) => {
+          state.voucherUses = snap.val() || {};
+          if (state.adminLoggedIn) renderAdmin();
+        }, () => {});
 
         fbRtdb.ref("sold_accounts").on("value", (snap) => {
           state.soldIds = snap.val() || {};
