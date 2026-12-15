@@ -1682,15 +1682,18 @@ service cloud.firestore {
       if (!u || !fbRtdb) return;
       const uid = u.uid || (window.firebase && firebase.auth().currentUser ? firebase.auth().currentUser.uid : null);
       if (!uid || String(uid).startsWith("local")) return;
+      const prevSyncedBal = u.lastFbBalance;
+      const nextBal = Number(u.balance || 0);
       const payload = {
-        balance: Number(u.balance || 0),
+        balance: nextBal,
         freeSpins: Number(u.freeSpins || 0)
       };
       if (Array.isArray(u.wonVouchers)) payload.wonVouchers = u.wonVouchers;
+      u.lastFbBalance = nextBal;
       try {
         await fbRtdb.ref("users/" + uid).update(payload);
-        u.lastFbBalance = Number(u.balance || 0);
       } catch (err) {
+        u.lastFbBalance = prevSyncedBal;
         console.warn("Sync balance to Firebase:", err);
       }
     }
