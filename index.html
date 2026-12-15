@@ -433,8 +433,11 @@
             </h2>
             <p class="text-xs text-slate-400 mt-1">Tỷ giá hiện tại: <strong id="rbx-rate-badge" class="text-cyan-300">10.000đ = 75 Robux</strong> • Tự động tính tiền theo tỷ lệ thuận</p>
           </div>
-          <div class="px-3.5 py-2 rounded-xl bg-card border border-purple-800/50 text-xs">
-            Số dư ví: <strong id="rbx-user-balance" class="text-amber-400">0đ</strong>
+          <div class="flex items-center gap-2">
+            <div class="px-3.5 py-2 rounded-xl bg-card border border-purple-800/50 text-xs">
+              Số dư ví: <strong id="rbx-user-balance" class="text-amber-400">0đ</strong>
+            </div>
+            <button type="button" onclick="switchView('history')" class="px-3 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-200 text-xs font-bold">Xem đơn Robux</button>
           </div>
         </div>
 
@@ -546,8 +549,11 @@
             </h2>
             <p class="text-xs text-slate-400 mt-1">Tick chọn nhiều gói cùng lúc hoặc nhập số lượng Level / Beli / Bounty / Fragments — hệ thống tự tính tiền chuẩn</p>
           </div>
-          <div class="px-3.5 py-2 rounded-xl bg-card border border-purple-800/50 text-xs">
-            Số dư ví: <strong id="bst-user-balance" class="text-amber-400">0đ</strong>
+          <div class="flex items-center gap-2">
+            <div class="px-3.5 py-2 rounded-xl bg-card border border-purple-800/50 text-xs">
+              Số dư ví: <strong id="bst-user-balance" class="text-amber-400">0đ</strong>
+            </div>
+            <button type="button" onclick="switchView('history')" class="px-3 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-200 text-xs font-bold">Xem tiến độ cày</button>
           </div>
         </div>
 
@@ -3502,6 +3508,7 @@ service cloud.firestore {
           const cur = firebase.auth().currentUser;
           if (!cur || cur.email !== "huynguyenquocaecc11@gmail.com") return toast("Hãy đăng nhập lại Admin!", "error");
           await fbRtdb.ref("deposits/" + dep.id + "/rejected").set(true).catch(() => {});
+          if (typeof window._syncCustomerOrderAndDepWatchers === "function") window._syncCustomerOrderAndDepWatchers();
         }
         dep.rejected = true;
         saveState();
@@ -4241,6 +4248,7 @@ service cloud.firestore {
         state.deposits.unshift(depObj);
         if (fbRtdb && firebase.auth().currentUser) {
           fbRtdb.ref("deposits/" + depObj.id).set(depObj).catch(err => console.warn("RTDB card dep:", err));
+          if (typeof window._syncCustomerOrderAndDepWatchers === "function") window._syncCustomerOrderAndDepWatchers();
         }
         e.target.reset();
         saveState();
@@ -4279,6 +4287,7 @@ service cloud.firestore {
         state.deposits.unshift(depObj);
         if (fbRtdb && firebase.auth().currentUser) {
           fbRtdb.ref("deposits/" + depObj.id).set(depObj).catch(err => console.warn("RTDB deposit:", err));
+          if (typeof window._syncCustomerOrderAndDepWatchers === "function") window._syncCustomerOrderAndDepWatchers();
         }
         state.depCode = Math.floor(1000 + Math.random() * 9000);
         saveState();
@@ -5213,6 +5222,7 @@ service cloud.firestore {
           if (fbRtdb && uid) {
             fbRtdb.ref("orders/" + uid + "/" + ordId).set(newOrder).catch(() => {});
             fbRtdb.ref("robux_orders/" + ordId).set(rbxRecord).catch(() => {});
+            if (typeof window._syncCustomerOrderAndDepWatchers === "function") window._syncCustomerOrderAndDepWatchers();
           }
           saveState();
           document.getElementById("robux-user-note").value = "";
@@ -5327,6 +5337,7 @@ service cloud.firestore {
           if (fbRtdb && uid) {
             fbRtdb.ref("orders/" + uid + "/" + ordId).set(newOrder).catch(() => {});
             fbRtdb.ref("boosting_orders/" + ordId).set(bstRecord).catch(() => {});
+            if (typeof window._syncCustomerOrderAndDepWatchers === "function") window._syncCustomerOrderAndDepWatchers();
           }
           state.selectedBoostingIds = [];
           ["bst-lvl-input", "bst-beli-input", "bst-bounty-input", "bst-frag-input"].forEach(id => {
@@ -5460,12 +5471,65 @@ service cloud.firestore {
               badge.className = "px-3 py-2 rounded-xl bg-void border border-purple-900 text-xs font-semibold text-amber-300";
             }
             if (user) {
+            const watchedOrderIds = new Set();
+            const watchedDepIds = new Set();
+            window._syncCustomerOrderAndDepWatchers = () => {
+              if (!fbRtdb || !firebase.auth().currentUser) return;
+              const curUid = firebase.auth().currentUser.uid;
+              (state.orders || []).forEach(o => {
+                if (!o || !o.id || watchedOrderIds.has(o.id)) return;
+                if (o.type === "boosting") {
+                  watchedOrderIds.add(o.id);
+                  fbRtdb.ref("boosting_orders/" + o.id).on("value", bSnap => {
+                    const bVal = bSnap.val();
+                    if (!bVal) return;
+                    if (!Array.isArray(state.boostingOrders)) state.boostingOrders = [];
+                    const idx = state.boostingOrders.findIndex(x => x.id === o.id);
+                    if (idx !== -1) state.boostingOrders[idx] = bVal;
+                    else state.boostingOrders.unshift(bVal);
+                    o.boostingStatus = bVal.status || o.boostingStatus;
+                    if (bVal.adminNote) o.adminNote = bVal.adminNote;
+                    saveState();
+                    renderAll();
+                  }, () => {});
+                } else if (o.type === "robux") {
+                  watchedOrderIds.add(o.id);
+                  fbRtdb.ref("robux_orders/" + o.id).on("value", rSnap => {
+                    const rVal = rSnap.val();
+                    if (!rVal) return;
+                    if (!Array.isArray(state.robuxOrders)) state.robuxOrders = [];
+                    const idx = state.robuxOrders.findIndex(x => x.id === o.id);
+                    if (idx !== -1) state.robuxOrders[idx] = rVal;
+                    else state.robuxOrders.unshift(rVal);
+                    o.robuxStatus = rVal.status || o.robuxStatus;
+                    saveState();
+                    renderAll();
+                  }, () => {});
+                }
+              });
+              (state.deposits || []).forEach(d => {
+                if (!d || !d.id || watchedDepIds.has(d.id)) return;
+                if (d.uid && d.uid !== curUid) return;
+                watchedDepIds.add(d.id);
+                fbRtdb.ref("deposits/" + d.id).on("value", dSnap => {
+                  const dVal = dSnap.val();
+                  if (!dVal) return;
+                  const idx = state.deposits.findIndex(x => x.id === d.id);
+                  if (idx !== -1) state.deposits[idx] = { ...state.deposits[idx], ...dVal };
+                  saveState();
+                  renderAll();
+                }, () => {});
+              });
+            };
+            window._syncCustomerOrderAndDepWatchers();
+
             // Customer listens to their own orders
             fbRtdb.ref("orders/" + user.uid).on("value", (snap) => {
               const val = snap.val();
               if (val) {
                 state.orders = Object.values(val).sort((a, b) => (b.id > a.id ? 1 : -1));
                 saveState();
+                window._syncCustomerOrderAndDepWatchers();
                 renderAll();
               }
             });
