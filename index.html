@@ -186,6 +186,10 @@
         <i data-lucide="gamepad-2" class="w-4 h-4"></i>
         <span>Kho Acc Game</span>
       </button>
+      <button data-nav="robux" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition">
+        <i data-lucide="gem" class="w-4 h-4 text-cyan-400"></i>
+        <span>Mua Robux Giá Rẻ</span>
+      </button>
       <button id="btn-sidebar-fav" type="button" class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl font-semibold transition text-slate-300 hover:bg-purple-900/40 hover:text-white">
         <span class="flex items-center gap-3"><i data-lucide="heart" class="w-4 h-4 text-rose-400"></i><span>Acc đã yêu thích</span></span>
         <span id="sidebar-fav-badge" class="hidden px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 text-[11px] font-black">0</span>
@@ -414,6 +418,119 @@
         </div>
       </section>
 
+
+      <!-- VIEW: ROBUX -->
+      <section id="view-robux" class="hidden max-w-4xl mx-auto space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-black text-white flex items-center gap-2">
+              <span class="w-8 h-8 rounded-xl bg-cyan-500/20 text-cyan-300 flex items-center justify-center"><i data-lucide="gem" class="w-5 h-5"></i></span>
+              <span>Khu Mua Robux Chính Hãng</span>
+            </h2>
+            <p class="text-xs text-slate-400 mt-1">Tỷ giá hiện tại: <strong id="rbx-rate-badge" class="text-cyan-300">10.000đ = 75 Robux</strong> • Tự động tính tiền theo tỷ lệ thuận</p>
+          </div>
+          <div class="px-3.5 py-2 rounded-xl bg-card border border-purple-800/50 text-xs">
+            Số dư ví: <strong id="rbx-user-balance" class="text-amber-400">0đ</strong>
+          </div>
+        </div>
+
+        <form id="robux-order-form" class="bg-card border border-cyan-500/30 rounded-2xl p-5 sm:p-6 space-y-5 shadow-xl shadow-cyan-950/20">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span id="rbx-mode-label" class="text-xs font-bold text-cyan-300">Chế độ: Nhập Robux → Tính tiền</span>
+            <button id="btn-rbx-swap" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 text-xs font-extrabold transition">
+              <span>⇄ Đổi chiều (Robux ↔ Tiền)</span>
+            </button>
+          </div>
+
+          <!-- Row 1: Input (left) & Result Display (right) -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+            <!-- Left Panel A: Robux -> Money -->
+            <div id="rbx-panel-r2v" class="bg-void/80 border border-purple-800/60 rounded-2xl p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <label for="robux-amount" class="text-xs font-bold uppercase tracking-wider text-purple-300">Nhập số Robux cần mua</label>
+                <span id="rbx-min-label" class="text-[11px] text-slate-400">Tối thiểu 75 R$</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="btn-rbx-minus" type="button" class="w-10 h-11 rounded-xl bg-purple-900/50 hover:bg-purple-800 text-white font-black text-lg shrink-0">-</button>
+                <input id="robux-amount" type="number" min="1" step="1" value="75" class="w-full h-11 bg-card border border-cyan-500/50 rounded-xl px-3.5 text-center text-lg font-black text-cyan-300 focus:outline-none focus:border-cyan-400" />
+                <button id="btn-rbx-plus" type="button" class="w-10 h-11 rounded-xl bg-purple-900/50 hover:bg-purple-800 text-white font-black text-lg shrink-0">+</button>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" class="rbx-preset px-2.5 py-1 rounded-lg bg-purple-950/80 hover:bg-cyan-500/20 border border-purple-800/60 text-xs font-bold text-cyan-200" data-rbx="75">75 R$</button>
+                <button type="button" class="rbx-preset px-2.5 py-1 rounded-lg bg-purple-950/80 hover:bg-cyan-500/20 border border-purple-800/60 text-xs font-bold text-cyan-200" data-rbx="150">150 R$</button>
+                <button type="button" class="rbx-preset px-2.5 py-1 rounded-lg bg-purple-950/80 hover:bg-cyan-500/20 border border-purple-800/60 text-xs font-bold text-cyan-200" data-rbx="375">375 R$</button>
+                <button type="button" class="rbx-preset px-2.5 py-1 rounded-lg bg-purple-950/80 hover:bg-cyan-500/20 border border-purple-800/60 text-xs font-bold text-cyan-200" data-rbx="750">750 R$</button>
+                <button type="button" class="rbx-preset px-2.5 py-1 rounded-lg bg-purple-950/80 hover:bg-cyan-500/20 border border-purple-800/60 text-xs font-bold text-cyan-200" data-rbx="1500">1.500 R$</button>
+                <button type="button" class="rbx-preset px-2.5 py-1 rounded-lg bg-purple-950/80 hover:bg-cyan-500/20 border border-purple-800/60 text-xs font-bold text-cyan-200" data-rbx="3750">3.750 R$</button>
+              </div>
+            </div>
+
+            <!-- Left Panel B: Money -> Robux -->
+            <div id="rbx-panel-v2r" class="hidden bg-void/80 border border-amber-500/50 rounded-2xl p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <label for="robux-vnd-input" class="text-xs font-bold uppercase tracking-wider text-amber-300">Nhập số tiền muốn mua (VNĐ)</label>
+                <span class="text-[11px] text-slate-400">Quy ra Robux</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="btn-vnd-minus" type="button" class="w-10 h-11 rounded-xl bg-purple-900/50 hover:bg-purple-800 text-white font-black text-lg shrink-0">-</button>
+                <input id="robux-vnd-input" type="number" min="1000" step="1000" value="10000" class="w-full h-11 bg-card border border-amber-500/50 rounded-xl px-3.5 text-center text-lg font-black text-amber-300 focus:outline-none focus:border-amber-400" />
+                <button id="btn-vnd-plus" type="button" class="w-10 h-11 rounded-xl bg-purple-900/50 hover:bg-purple-800 text-white font-black text-lg shrink-0">+</button>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" class="vnd-preset px-2.5 py-1 rounded-lg bg-purple-950/80 hover:bg-amber-500/20 border border-purple-800/60 text-xs font-bold text-amber-200" data-vnd="10000">10k</button>
+                <button type="button" class="vnd-preset px-2.5 py-1 rounded-lg bg-purple-950/80 hover:bg-amber-500/20 border border-purple-800/60 text-xs font-bold text-amber-200" data-vnd="20000">20k</button>
+                <button type="button" class="vnd-preset px-2.5 py-1 rounded-lg bg-purple-950/80 hover:bg-amber-500/20 border border-purple-800/60 text-xs font-bold text-amber-200" data-vnd="50000">50k</button>
+                <button type="button" class="vnd-preset px-2.5 py-1 rounded-lg bg-purple-950/80 hover:bg-amber-500/20 border border-purple-800/60 text-xs font-bold text-amber-200" data-vnd="100000">100k</button>
+                <button type="button" class="vnd-preset px-2.5 py-1 rounded-lg bg-purple-950/80 hover:bg-amber-500/20 border border-purple-800/60 text-xs font-bold text-amber-200" data-vnd="200000">200k</button>
+                <button type="button" class="vnd-preset px-2.5 py-1 rounded-lg bg-purple-950/80 hover:bg-amber-500/20 border border-purple-800/60 text-xs font-bold text-amber-200" data-vnd="500000">500k</button>
+              </div>
+            </div>
+
+            <div class="bg-gradient-to-br from-cyan-950/60 via-void to-purple-950/50 border border-cyan-500/40 rounded-2xl p-4 flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span id="rbx-result-title" class="text-xs font-bold uppercase tracking-wider text-cyan-300">Thành tiền thanh toán</span>
+                <span id="rbx-unit-price" class="text-[11px] text-slate-400">~133đ / 1 R$</span>
+              </div>
+              <div class="my-2">
+                <div id="robux-price-display" class="text-3xl sm:text-4xl font-black text-amber-400 tracking-tight">10.000đ</div>
+                <div id="rbx-summary-line" class="text-xs text-slate-300 mt-1">Nhận: <strong class="text-cyan-300">75 Robux</strong></div>
+              </div>
+              <div id="rbx-balance-hint" class="text-[11px] text-emerald-300 font-semibold"></div>
+            </div>
+          </div>
+
+          <!-- Row 2: Roblox Username & Delivery Info -->
+          <div class="space-y-3 pt-1 border-t border-purple-900/50">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="robux-username" class="block text-xs font-bold text-purple-200 mb-1.5">Tên tài khoản Roblox của bạn *</label>
+                <input id="robux-username" type="text" required placeholder="Nhập chính xác Username Roblox (VD: HuyPro123)" class="w-full bg-void border border-purple-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400" />
+              </div>
+              <div>
+                <label for="robux-method" class="block text-xs font-bold text-purple-200 mb-1.5">Hình thức nhận Robux</label>
+                <select id="robux-method" class="w-full bg-void border border-purple-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400">
+                  <option value="Gamepass (5-7 ngày nhận)">Gamepass (5–7 ngày nhận)</option>
+                  <option value="Tặng quà trong game / Group">Tặng quà trong game / Group</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label for="robux-user-note" class="block text-xs font-bold text-purple-200 mb-1.5">Link Gamepass hoặc Ghi chú thêm (nếu có)</label>
+              <input id="robux-user-note" type="text" placeholder="Dán link Gamepass hoặc ghi chú để Admin xử lý nhanh..." class="w-full bg-void border border-purple-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400" />
+            </div>
+          </div>
+
+          <button id="btn-buy-robux" type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-fuchsia-600 hover:opacity-95 text-white font-black text-sm shadow-lg shadow-cyan-500/20 transition">
+            Đặt Mua Robux Ngay
+          </button>
+        </form>
+
+        <div class="bg-card/80 border border-purple-800/40 rounded-2xl p-4 text-xs text-slate-300 space-y-1.5">
+          <div class="font-bold text-cyan-300 flex items-center gap-1.5"><i data-lucide="info" class="w-4 h-4"></i><span>Lưu ý khi mua Robux</span></div>
+          <p id="robux-guide-text" class="leading-relaxed whitespace-pre-line"></p>
+        </div>
+      </section>
+
       <!-- VIEW: LUCKY WHEEL -->
       <section id="view-wheel" class="hidden space-y-6">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-center bg-card border border-purple-800/50 rounded-2xl p-5 sm:p-8">
@@ -633,6 +750,7 @@
               <button data-admtab="cat" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-card text-slate-300">Danh mục</button>
               <button data-admtab="wheel" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-card text-slate-300">Sửa Vòng quay</button>
               <button data-admtab="voucher" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-card text-slate-300">Tạo Voucher</button>
+              <button data-admtab="robux" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-card text-slate-300 inline-flex items-center gap-1.5"><span>Đơn & Giá Robux</span><span id="adm-tab-rbx-badge" class="hidden px-1.5 py-0.5 rounded-full bg-cyan-500 text-slate-950 text-[10px] font-black">0</span></button>
               <button data-admtab="deposit" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-card text-slate-300 inline-flex items-center gap-1.5">
                 <span>Duyệt Nạp tiền</span>
                 <span id="adm-tab-dep-badge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black">0</span>
@@ -821,6 +939,37 @@
             <div class="bg-card border border-purple-800/50 rounded-2xl p-5 space-y-3">
               <h3 class="font-bold text-base text-white">Voucher đang hoạt động</h3>
               <div id="adm-voucher-list" class="space-y-2 text-sm"></div>
+            </div>
+          </div>
+
+
+          <!-- Admin Tab: Robux Config & Orders -->
+          <div id="adm-panel-robux" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <form id="adm-robux-config-form" class="lg:col-span-1 bg-card border border-purple-800/50 rounded-2xl p-5 space-y-3 h-fit">
+              <h3 class="font-bold text-base text-white">⚙️ Cài đặt Giá & Quy tắc Robux</h3>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] text-purple-300 mb-1">Số tiền mẫu (VNĐ)</label>
+                  <input id="adm-rbx-price" type="number" min="1000" required class="w-full bg-void border border-purple-800 rounded-xl px-3 py-2 text-sm text-white" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-purple-300 mb-1">Đổi được (Robux)</label>
+                  <input id="adm-rbx-amt" type="number" min="1" required class="w-full bg-void border border-purple-800 rounded-xl px-3 py-2 text-sm text-white" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] text-purple-300 mb-1">Số Robux mua tối thiểu</label>
+                <input id="adm-rbx-min" type="number" min="1" required class="w-full bg-void border border-purple-800 rounded-xl px-3 py-2 text-sm text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-purple-300 mb-1">Hướng dẫn / Lưu ý cho khách</label>
+                <textarea id="adm-rbx-note" rows="3" class="w-full bg-void border border-purple-800 rounded-xl px-3 py-2 text-xs text-white"></textarea>
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-sm">Lưu Cấu Hình Robux</button>
+            </form>
+            <div class="lg:col-span-2 bg-card border border-purple-800/50 rounded-2xl p-5 space-y-3">
+              <h3 class="font-bold text-base text-white">Danh sách đơn mua Robux</h3>
+              <div id="adm-robux-orders-list" class="space-y-2.5 text-sm"></div>
             </div>
           </div>
 
@@ -1264,6 +1413,12 @@ service cloud.firestore {
       editingAccId: null,
       editingVoucherId: null,
       voucherUses: {},
+      robuxCalcMode: "rbx2vnd",
+      robuxRatePrice: 10000,
+      robuxRateAmount: 75,
+      robuxMin: 75,
+      robuxNote: "Mua qua Gamepass (nhận Robux sau 5–7 ngày) hoặc chuyển Group. Nhớ tạo sẵn Gamepass đúng giá và dán link nếu chọn Gamepass.",
+      robuxOrders: [],
       userChat: null,
       adminChats: {},
       activeChatUid: null,
@@ -1547,7 +1702,7 @@ service cloud.firestore {
 
     function switchView(v) {
       state.view = v;
-      ["home", "shop", "wheel", "deposit", "history", "admin"].forEach(id => {
+      ["home", "shop", "robux", "wheel", "deposit", "history", "admin"].forEach(id => {
         document.getElementById(`view-${id}`).classList.toggle("hidden", id !== v);
       });
       document.querySelectorAll(".nav-item").forEach(btn => {
@@ -1677,6 +1832,7 @@ service cloud.firestore {
       renderHomeCategories();
       renderShop();
       renderWheelInfo();
+      renderRobux();
       renderDepositInfo();
       renderHistory();
       renderCart();
@@ -1892,6 +2048,89 @@ service cloud.firestore {
     }
 
     // --- DEPOSIT ---
+    function calcRobuxPrice(robuxAmt) {
+      const r = Math.max(0, Number(robuxAmt || 0));
+      const rp = Math.max(100, Number(state.robuxRatePrice || 10000));
+      const ra = Math.max(1, Number(state.robuxRateAmount || 75));
+      return Math.round(r * (rp / ra));
+    }
+
+    function calcRobuxFromVnd(vndAmt) {
+      const v = Math.max(0, Number(vndAmt || 0));
+      const rp = Math.max(100, Number(state.robuxRatePrice || 10000));
+      const ra = Math.max(1, Number(state.robuxRateAmount || 75));
+      return Math.floor(v * (ra / rp));
+    }
+
+    function getCurrentRobuxOrderValues() {
+      if (state.robuxCalcMode === "vnd2rbx") {
+        const vnd = Math.max(0, Math.floor(Number(document.getElementById("robux-vnd-input")?.value || 0)));
+        const rbx = calcRobuxFromVnd(vnd);
+        return { robuxAmount: rbx, total: vnd };
+      }
+      const rbx = Math.max(0, Math.floor(Number(document.getElementById("robux-amount")?.value || 0)));
+      return { robuxAmount: rbx, total: calcRobuxPrice(rbx) };
+    }
+
+    function renderRobux() {
+      const rp = Number(state.robuxRatePrice || 10000);
+      const ra = Number(state.robuxRateAmount || 75);
+      const minR = Number(state.robuxMin || 75);
+      const isV2R = state.robuxCalcMode === "vnd2rbx";
+
+      const rateBadge = document.getElementById("rbx-rate-badge");
+      if (rateBadge) rateBadge.textContent = `${fmt(rp)} = ${ra.toLocaleString("vi-VN")} Robux`;
+      const minLabel = document.getElementById("rbx-min-label");
+      if (minLabel) minLabel.textContent = `Tối thiểu ${minR.toLocaleString("vi-VN")} R$`;
+      const unitEl = document.getElementById("rbx-unit-price");
+      if (unitEl) unitEl.textContent = `~${Math.round(rp / ra).toLocaleString("vi-VN")}đ / 1 R$`;
+      const guideEl = document.getElementById("robux-guide-text");
+      if (guideEl) guideEl.textContent = state.robuxNote || "";
+
+      const modeLabel = document.getElementById("rbx-mode-label");
+      if (modeLabel) modeLabel.textContent = isV2R ? "Chế độ: Nhập Tiền → Quy ra Robux" : "Chế độ: Nhập Robux → Tính tiền";
+      document.getElementById("rbx-panel-r2v")?.classList.toggle("hidden", isV2R);
+      document.getElementById("rbx-panel-v2r")?.classList.toggle("hidden", !isV2R);
+
+      const u = getActiveUser();
+      const balEl = document.getElementById("rbx-user-balance");
+      if (balEl) balEl.textContent = u ? fmt(u.balance) : "0đ (Chưa đăng nhập)";
+
+      const priceDisplay = document.getElementById("robux-price-display");
+      const resultTitle = document.getElementById("rbx-result-title");
+      const summaryEl = document.getElementById("rbx-summary-line");
+      const hintEl = document.getElementById("rbx-balance-hint");
+      if (priceDisplay) {
+        const { robuxAmount: amt, total: price } = getCurrentRobuxOrderValues();
+        if (isV2R) {
+          if (resultTitle) resultTitle.textContent = "Số Robux nhận được";
+          priceDisplay.className = "text-3xl sm:text-4xl font-black text-cyan-300 tracking-tight";
+          priceDisplay.textContent = `${amt.toLocaleString("vi-VN")} Robux`;
+          if (summaryEl) summaryEl.innerHTML = `Thanh toán: <strong class="text-amber-400">${fmt(price)}</strong>`;
+        } else {
+          if (resultTitle) resultTitle.textContent = "Thành tiền thanh toán";
+          priceDisplay.className = "text-3xl sm:text-4xl font-black text-amber-400 tracking-tight";
+          priceDisplay.textContent = fmt(price);
+          if (summaryEl) summaryEl.innerHTML = `Nhận: <strong class="text-cyan-300">${amt.toLocaleString("vi-VN")} Robux</strong>`;
+        }
+        if (hintEl) {
+          if (!u) {
+            hintEl.className = "text-[11px] text-amber-300 font-semibold";
+            hintEl.textContent = "Vui lòng đăng nhập để đặt mua Robux.";
+          } else if (u.balance >= price && amt >= minR) {
+            hintEl.className = "text-[11px] text-emerald-300 font-semibold";
+            hintEl.textContent = `Đủ số dư! Còn lại sau mua: ${fmt(u.balance - price)}`;
+          } else if (u.balance < price) {
+            hintEl.className = "text-[11px] text-rose-300 font-semibold";
+            hintEl.textContent = `Ví còn thiếu ${fmt(price - u.balance)} (bấm Nạp tiền để nạp thêm).`;
+          } else {
+            hintEl.className = "text-[11px] text-amber-300 font-semibold";
+            hintEl.textContent = `Số Robux tối thiểu là ${minR} R$.`;
+          }
+        }
+      }
+    }
+
     function renderDepositInfo() {
       const u = getActiveUser();
       const uname = u ? u.username.toUpperCase() : "KHACH";
@@ -1932,7 +2171,24 @@ service cloud.firestore {
               <span class="text-fuchsia-300">${esc(o.code)}</span>
               <span class="text-amber-400">${fmt(o.total)}</span>
             </div>
-            ${o.items.map(i => `
+            ${o.type === "robux" ? (() => {
+              const liveRbx = (state.robuxOrders || []).find(r => r.id === o.id);
+              const st = (liveRbx && liveRbx.status) || o.robuxStatus || "pending";
+              const stBadge = st === "done"
+                ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">✅ Đã giao Robux</span>`
+                : st === "refunded"
+                  ? `<span class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 text-[11px] font-bold">↩️ Đã hoàn tiền</span>`
+                  : `<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[11px] font-bold">⏳ Chờ Admin giao</span>`;
+              return `
+              <div class="p-2.5 rounded-lg bg-card border border-cyan-500/40 text-xs space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-bold text-cyan-300">💎 ${Number(o.robuxAmount || 0).toLocaleString("vi-VN")} Robux</span>
+                  ${stBadge}
+                </div>
+                <div class="text-slate-300">Tài khoản Roblox: <strong class="text-white select-all">${esc(o.robloxUser || "")}</strong></div>
+                <div class="text-slate-400">Hình thức: ${esc(o.robuxMethod || "Gamepass")}${o.robuxNote ? ` • Ghi chú: ${esc(o.robuxNote)}` : ""}</div>
+              </div>`;
+            })() : (o.items || []).map(i => `
               <div class="p-2.5 rounded-lg bg-card border border-purple-800/50 text-xs space-y-1.5">
                 <div class="font-bold text-white">${esc(i.code)} ${i.title ? "• " + esc(i.title) : ""}</div>
                 <div class="flex flex-wrap items-center justify-between gap-2 text-emerald-300">
@@ -2469,7 +2725,7 @@ service cloud.firestore {
       document.querySelectorAll(".adm-tab-btn").forEach(b => {
         const t = b.getAttribute("data-admtab");
         const active = t === state.adminTab;
-        b.className = `adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold ${(t === "deposit" || t === "chat") ? "inline-flex items-center gap-1.5 " : ""}${active ? "bg-fuchsia-600 text-white" : "bg-card text-slate-300"}`;
+        b.className = `adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold ${(t === "deposit" || t === "chat" || t === "robux") ? "inline-flex items-center gap-1.5 " : ""}${active ? "bg-fuchsia-600 text-white" : "bg-card text-slate-300"}`;
         document.getElementById(`adm-panel-${t}`).classList.toggle("hidden", !active);
       });
 
@@ -2674,6 +2930,86 @@ service cloud.firestore {
         pushPublicStateToFirebase(false);
         renderAll();
       }));
+
+      // Robux Config & Orders
+      const rbxPendingCount = (state.robuxOrders || []).filter(r => r.status === "pending").length;
+      const rbxBadge = document.getElementById("adm-tab-rbx-badge");
+      if (rbxBadge) {
+        rbxBadge.textContent = rbxPendingCount;
+        rbxBadge.classList.toggle("hidden", rbxPendingCount <= 0);
+      }
+      const rbxPriceIn = document.getElementById("adm-rbx-price");
+      const rbxAmtIn = document.getElementById("adm-rbx-amt");
+      const rbxMinIn = document.getElementById("adm-rbx-min");
+      const rbxNoteIn = document.getElementById("adm-rbx-note");
+      if (rbxPriceIn && document.activeElement !== rbxPriceIn) rbxPriceIn.value = state.robuxRatePrice || 10000;
+      if (rbxAmtIn && document.activeElement !== rbxAmtIn) rbxAmtIn.value = state.robuxRateAmount || 75;
+      if (rbxMinIn && document.activeElement !== rbxMinIn) rbxMinIn.value = state.robuxMin || 75;
+      if (rbxNoteIn && document.activeElement !== rbxNoteIn) rbxNoteIn.value = state.robuxNote || "";
+
+      const rbxBox = document.getElementById("adm-robux-orders-list");
+      if (rbxBox) {
+        const rList = state.robuxOrders || [];
+        rbxBox.innerHTML = rList.length === 0
+          ? `<p class="text-xs text-slate-400">Chưa có đơn mua Robux nào.</p>`
+          : rList.map(r => {
+            const stCls = r.status === "done"
+              ? "border-emerald-500/40"
+              : r.status === "refunded"
+                ? "border-rose-500/40"
+                : "border-cyan-400/60";
+            const stText = r.status === "done"
+              ? `<span class="text-emerald-400 font-bold text-xs">✅ Đã giao</span>`
+              : r.status === "refunded"
+                ? `<span class="text-rose-400 font-bold text-xs">↩️ Đã hoàn tiền</span>`
+                : `<span class="text-amber-300 font-bold text-xs">⏳ Chờ giao</span>`;
+            return `
+            <div class="p-3 rounded-xl bg-void/70 border ${stCls} flex flex-wrap items-center justify-between gap-2">
+              <div class="space-y-1 min-w-0">
+                <div class="flex items-center gap-2 text-xs">
+                  <strong class="text-fuchsia-300">${esc(r.code)}</strong>
+                  <span class="text-cyan-300 font-black">💎 ${Number(r.robuxAmount || 0).toLocaleString("vi-VN")} R$</span>
+                  <span class="text-amber-400 font-bold">${fmt(r.total)}</span>
+                  ${stText}
+                </div>
+                <div class="text-xs text-slate-300">Khách: <strong>${esc(r.username)}</strong> • Roblox: <strong class="text-white select-all">${esc(r.robloxUser)}</strong></div>
+                <div class="text-[11px] text-slate-400">${esc(r.robuxMethod || "")}${r.robuxNote ? ` • Note: ${esc(r.robuxNote)}` : ""}</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${r.status === "pending" ? `
+                  <button class="adm-rbx-done px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs font-bold" data-id="${esc(r.id)}">Đã giao</button>
+                  <button class="adm-rbx-refund px-2.5 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-xs font-bold" data-id="${esc(r.id)}">Hoàn tiền</button>
+                ` : ""}
+              </div>
+            </div>`;
+          }).join("");
+        rbxBox.querySelectorAll(".adm-rbx-done").forEach(b => b.addEventListener("click", async () => {
+          const rid = b.getAttribute("data-id");
+          const rObj = state.robuxOrders.find(x => x.id === rid);
+          if (!rObj) return;
+          rObj.status = "done";
+          if (fbRtdb) await fbRtdb.ref("robux_orders/" + rid + "/status").set("done").catch(() => {});
+          saveState();
+          renderAll();
+          toast(`Đã đánh dấu hoàn thành đơn ${rObj.code}!`, "success");
+        }));
+        rbxBox.querySelectorAll(".adm-rbx-refund").forEach(b => b.addEventListener("click", async () => {
+          const rid = b.getAttribute("data-id");
+          const rObj = state.robuxOrders.find(x => x.id === rid);
+          if (!rObj || rObj.status !== "pending") return;
+          rObj.status = "refunded";
+          if (fbRtdb && rObj.uid) {
+            await fbRtdb.ref("users/" + rObj.uid + "/balance").transaction(cur => Number(cur || 0) + Number(rObj.total || 0)).catch(() => {});
+            await fbRtdb.ref("robux_orders/" + rid + "/status").set("refunded").catch(() => {});
+          }
+          const lu = state.users.find(u => u.username === rObj.username);
+          if (lu) lu.balance = Number(lu.balance || 0) + Number(rObj.total || 0);
+          addWalletLog(rObj.username, Number(rObj.total || 0), `Hoàn tiền đơn Robux ${rObj.code}`, `${rObj.robuxAmount} R$`);
+          saveState();
+          renderAll();
+          toast(`Đã hoàn ${fmt(rObj.total)} cho ${rObj.username}!`, "info");
+        }));
+      }
 
       // Deposits (Bank + Card)
       const cardRateInput = document.getElementById("adm-card-rate");
@@ -4313,6 +4649,154 @@ service cloud.firestore {
         reader.readAsText(file);
       });
 
+      // Robux Customer Events
+      const rbxAmtInput = document.getElementById("robux-amount");
+      const rbxVndInput = document.getElementById("robux-vnd-input");
+      if (rbxAmtInput) rbxAmtInput.addEventListener("input", () => renderRobux());
+      if (rbxVndInput) rbxVndInput.addEventListener("input", () => renderRobux());
+
+      document.getElementById("btn-rbx-swap")?.addEventListener("click", () => {
+        const cur = getCurrentRobuxOrderValues();
+        if (state.robuxCalcMode === "vnd2rbx") {
+          state.robuxCalcMode = "rbx2vnd";
+          if (rbxAmtInput) rbxAmtInput.value = Math.max(Number(state.robuxMin || 75), cur.robuxAmount || 75);
+        } else {
+          state.robuxCalcMode = "vnd2rbx";
+          if (rbxVndInput) rbxVndInput.value = Math.max(1000, cur.total || Number(state.robuxRatePrice || 10000));
+        }
+        renderRobux();
+      });
+
+      document.getElementById("btn-rbx-minus")?.addEventListener("click", () => {
+        const cur = Number(rbxAmtInput.value || 0);
+        const step = Number(state.robuxRateAmount || 75);
+        const minR = Number(state.robuxMin || 75);
+        rbxAmtInput.value = Math.max(minR, cur - step);
+        renderRobux();
+      });
+      document.getElementById("btn-rbx-plus")?.addEventListener("click", () => {
+        const cur = Number(rbxAmtInput.value || 0);
+        const step = Number(state.robuxRateAmount || 75);
+        rbxAmtInput.value = cur + step;
+        renderRobux();
+      });
+      document.querySelectorAll(".rbx-preset").forEach(btn => btn.addEventListener("click", () => {
+        rbxAmtInput.value = Number(btn.getAttribute("data-rbx") || 75);
+        renderRobux();
+      }));
+
+      document.getElementById("btn-vnd-minus")?.addEventListener("click", () => {
+        const cur = Number(rbxVndInput.value || 0);
+        const step = Number(state.robuxRatePrice || 10000);
+        rbxVndInput.value = Math.max(step, cur - step);
+        renderRobux();
+      });
+      document.getElementById("btn-vnd-plus")?.addEventListener("click", () => {
+        const cur = Number(rbxVndInput.value || 0);
+        const step = Number(state.robuxRatePrice || 10000);
+        rbxVndInput.value = cur + step;
+        renderRobux();
+      });
+      document.querySelectorAll(".vnd-preset").forEach(btn => btn.addEventListener("click", () => {
+        rbxVndInput.value = Number(btn.getAttribute("data-vnd") || 10000);
+        renderRobux();
+      }));
+
+      document.getElementById("robux-order-form")?.addEventListener("submit", async e => {
+        e.preventDefault();
+        const u = getActiveUser();
+        if (!u) {
+          document.getElementById("auth-modal").classList.remove("hidden");
+          return toast("Vui lòng đăng nhập để mua Robux!", "error");
+        }
+        if (checkAndApplyNegBan(u)) return toast("Tài khoản đã bị khóa do âm số dư quá 48 giờ!", "error");
+
+        const { robuxAmount, total } = getCurrentRobuxOrderValues();
+        const minR = Number(state.robuxMin || 75);
+        if (isNaN(robuxAmount) || robuxAmount < minR || total <= 0) {
+          return toast(`Số Robux tối thiểu mỗi đơn là ${minR} R$!`, "error");
+        }
+        const robloxUser = document.getElementById("robux-username").value.trim();
+        if (!robloxUser) return toast("Vui lòng nhập tên tài khoản Roblox!", "error");
+        const robuxMethod = document.getElementById("robux-method").value;
+        const robuxNote = document.getElementById("robux-user-note").value.trim();
+
+        if (u.balance < total) {
+          switchView("deposit");
+          return toast(`Số dư ví thiếu ${fmt(total - u.balance)}. Vui lòng nạp thêm!`, "error");
+        }
+
+        const btnBuy = document.getElementById("btn-buy-robux");
+        if (btnBuy) btnBuy.disabled = true;
+        try {
+          u.balance -= total;
+          saveState();
+          await syncActiveUserBalanceToFirebase(u);
+
+          const uid = (fbRtdb && firebase.auth().currentUser) ? firebase.auth().currentUser.uid : (u.uid || null);
+          const ordId = "rbx-" + Date.now();
+          const ordCode = "#RBX" + Math.floor(1000 + Math.random() * 9000);
+          const newOrder = {
+            id: ordId,
+            code: ordCode,
+            type: "robux",
+            username: u.username,
+            uid: uid || "",
+            robuxAmount,
+            robloxUser,
+            robuxMethod,
+            robuxNote,
+            robuxStatus: "pending",
+            total,
+            at: Date.now()
+          };
+          state.orders.unshift(newOrder);
+          const rbxRecord = {
+            id: ordId,
+            code: ordCode,
+            uid: uid || "",
+            username: u.username,
+            robuxAmount,
+            robloxUser,
+            robuxMethod,
+            robuxNote,
+            total,
+            status: "pending",
+            at: Date.now()
+          };
+          state.robuxOrders.unshift(rbxRecord);
+          addWalletLog(u.username, -total, `Mua ${robuxAmount} Robux (${ordCode})`, `Roblox: ${robloxUser}`);
+          pushPublicFeed(`💎 ${maskName(u.username)} vừa đặt ${robuxAmount.toLocaleString("vi-VN")} Robux (${fmt(total)})`, false);
+          if (fbRtdb && uid) {
+            fbRtdb.ref("orders/" + uid + "/" + ordId).set(newOrder).catch(() => {});
+            fbRtdb.ref("robux_orders/" + ordId).set(rbxRecord).catch(() => {});
+          }
+          saveState();
+          document.getElementById("robux-user-note").value = "";
+          switchView("history");
+          toast(`Đặt mua ${robuxAmount} Robux thành công! Admin sẽ giao sớm cho ${robloxUser}.`, "success");
+        } finally {
+          if (btnBuy) btnBuy.disabled = false;
+        }
+      });
+
+      document.getElementById("adm-robux-config-form")?.addEventListener("submit", e => {
+        e.preventDefault();
+        const p = Number(document.getElementById("adm-rbx-price").value || 10000);
+        const a = Number(document.getElementById("adm-rbx-amt").value || 75);
+        const m = Number(document.getElementById("adm-rbx-min").value || 75);
+        const n = document.getElementById("adm-rbx-note").value.trim();
+        if (p < 1000 || a < 1 || m < 1) return toast("Thông số Robux không hợp lệ!", "error");
+        state.robuxRatePrice = p;
+        state.robuxRateAmount = a;
+        state.robuxMin = m;
+        state.robuxNote = n;
+        saveState();
+        renderAll();
+        pushPublicStateToFirebase(false);
+        toast("Đã lưu cấu hình tỷ giá Robux và đồng bộ!", "success");
+      });
+
       document.getElementById("btn-push-fb").addEventListener("click", () => {
         pushPublicStateToFirebase(true);
       });
@@ -4336,6 +4820,12 @@ service cloud.firestore {
             }
             // Admin listens to all deposits & users in real time
             let prevPendingDeps = null;
+            fbRtdb.ref("robux_orders").on("value", (snap) => {
+              const val = snap.val();
+              state.robuxOrders = val ? Object.values(val).sort((a, b) => Number(b.at || 0) - Number(a.at || 0)) : [];
+              saveState();
+              renderAll();
+            }, () => {});
             fbRtdb.ref("deposits").on("value", (snap) => {
               const val = snap.val();
               state.deposits = val ? Object.values(val).sort((a, b) => (b.id > a.id ? 1 : -1)) : [];
@@ -4458,6 +4948,10 @@ service cloud.firestore {
             if (typeof d.noticeBar === "string") state.noticeBar = d.noticeBar;
             if (typeof d.popupNotice === "string") state.popupNotice = d.popupNotice;
             if (typeof d.faqText === "string") state.faqText = d.faqText;
+            if (typeof d.robuxRatePrice === "number") state.robuxRatePrice = d.robuxRatePrice;
+            if (typeof d.robuxRateAmount === "number") state.robuxRateAmount = d.robuxRateAmount;
+            if (typeof d.robuxMin === "number") state.robuxMin = d.robuxMin;
+            if (typeof d.robuxNote === "string") state.robuxNote = d.robuxNote;
             if (typeof d.statsMonthKey === "string") state.statsMonthKey = d.statsMonthKey;
             if (typeof d.statsResetAt === "number") state.statsResetAt = d.statsResetAt;
             saveState();
@@ -4489,6 +4983,10 @@ service cloud.firestore {
         noticeBar: state.noticeBar,
         popupNotice: state.popupNotice,
         faqText: state.faqText || "",
+        robuxRatePrice: Number(state.robuxRatePrice || 10000),
+        robuxRateAmount: Number(state.robuxRateAmount || 75),
+        robuxMin: Number(state.robuxMin || 75),
+        robuxNote: state.robuxNote || "",
         statsMonthKey: state.statsMonthKey || null,
         statsResetAt: Number(state.statsResetAt || 0),
         updatedAt: Date.now()
