@@ -574,19 +574,44 @@
               <h3 class="font-bold text-sm sm:text-base text-white">2. Gói Farm Theo Số Lượng (Tính tỷ lệ thuận — để 0 nếu không mua)</h3>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <!-- Farm Level -->
-                <div class="bg-void/80 border border-purple-800/60 rounded-xl p-3.5 space-y-2">
+                <!-- Farm Level (Theo mốc) -->
+                <div class="bg-void/80 border border-purple-800/60 rounded-xl p-3.5 space-y-2 sm:col-span-2">
                   <div class="flex items-center justify-between text-xs">
-                    <strong class="text-fuchsia-300">⚔️ Farm Level</strong>
+                    <strong class="text-fuchsia-300">⚔️ Farm Level (Chọn các mốc — Tối đa Lv 3000)</strong>
                     <span id="bst-lvl-price" class="font-bold text-amber-400">0đ</span>
                   </div>
-                  <p class="text-[11px] text-slate-400">350 Lvl = 20k • 600 Lvl = 35k (từ 600 tính tỷ lệ thuận)</p>
-                  <input id="bst-lvl-input" type="number" min="0" step="50" value="0" placeholder="Nhập số Level cần cày" class="w-full bg-card border border-purple-700 rounded-lg px-3 py-2 text-sm font-bold text-white" />
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <label class="cursor-pointer p-2 rounded-lg bg-card border border-purple-700/60 hover:border-fuchsia-400 flex items-center justify-between gap-1.5 text-xs">
+                      <span class="flex items-center gap-1.5"><input type="checkbox" class="bst-lvl-range accent-fuchsia-500" data-label="Level 1-700" data-price="15000" /><span class="text-white font-bold">1 – 700</span></span>
+                      <span class="text-amber-300 font-bold">15k</span>
+                    </label>
+                    <label class="cursor-pointer p-2 rounded-lg bg-card border border-purple-700/60 hover:border-fuchsia-400 flex items-center justify-between gap-1.5 text-xs">
+                      <span class="flex items-center gap-1.5"><input type="checkbox" class="bst-lvl-range accent-fuchsia-500" data-label="Level 700-1500" data-price="20000" /><span class="text-white font-bold">700 – 1500</span></span>
+                      <span class="text-amber-300 font-bold">20k</span>
+                    </label>
+                    <label class="cursor-pointer p-2 rounded-lg bg-card border border-purple-700/60 hover:border-fuchsia-400 flex items-center justify-between gap-1.5 text-xs">
+                      <span class="flex items-center gap-1.5"><input type="checkbox" class="bst-lvl-range accent-fuchsia-500" data-label="Level 1500-2800" data-price="25000" /><span class="text-white font-bold">1500 – 2800</span></span>
+                      <span class="text-amber-300 font-bold">25k</span>
+                    </label>
+                    <label class="cursor-pointer p-2 rounded-lg bg-card border border-purple-700/60 hover:border-fuchsia-400 flex items-center justify-between gap-1.5 text-xs">
+                      <span class="flex items-center gap-1.5"><input type="checkbox" class="bst-lvl-range accent-fuchsia-500" data-label="Level 2800-3000" data-price="40000" /><span class="text-white font-bold">2800 – 3000</span></span>
+                      <span class="text-amber-300 font-bold">40k</span>
+                    </label>
+                  </div>
+                </div>
+
+                <!-- Farm Thông Thạo -->
+                <div class="bg-void/80 border border-purple-800/60 rounded-xl p-3.5 space-y-2">
+                  <div class="flex items-center justify-between text-xs">
+                    <strong class="text-amber-300">🥋 Farm Thông Thạo</strong>
+                    <span id="bst-mastery-price" class="font-bold text-amber-400">0đ</span>
+                  </div>
+                  <p class="text-[11px] text-slate-400">350 TT = 20.000đ • 600 TT = 35.000đ (Tối đa 600 TT)</p>
+                  <input id="bst-mastery-input" type="number" min="0" max="600" step="50" value="0" placeholder="Nhập thông thạo (tối đa 600)" class="w-full bg-card border border-purple-700 rounded-lg px-3 py-2 text-sm font-bold text-white" />
                   <div class="flex flex-wrap gap-1.5">
-                    <button type="button" class="bst-lvl-preset px-2 py-0.5 rounded bg-purple-950 border border-purple-700/60 text-[11px] font-bold text-fuchsia-200" data-val="0">0</button>
-                    <button type="button" class="bst-lvl-preset px-2 py-0.5 rounded bg-purple-950 border border-purple-700/60 text-[11px] font-bold text-fuchsia-200" data-val="350">350 Lvl (20k)</button>
-                    <button type="button" class="bst-lvl-preset px-2 py-0.5 rounded bg-purple-950 border border-purple-700/60 text-[11px] font-bold text-fuchsia-200" data-val="600">600 Lvl (35k)</button>
-                    <button type="button" class="bst-lvl-preset px-2 py-0.5 rounded bg-purple-950 border border-purple-700/60 text-[11px] font-bold text-fuchsia-200" data-val="1200">1200 Lvl</button>
+                    <button type="button" class="bst-mastery-preset px-2 py-0.5 rounded bg-purple-950 border border-purple-700/60 text-[11px] font-bold text-amber-200" data-val="0">0</button>
+                    <button type="button" class="bst-mastery-preset px-2 py-0.5 rounded bg-purple-950 border border-purple-700/60 text-[11px] font-bold text-amber-200" data-val="350">350 TT (20k)</button>
+                    <button type="button" class="bst-mastery-preset px-2 py-0.5 rounded bg-purple-950 border border-purple-700/60 text-[11px] font-bold text-amber-200" data-val="600">600 TT (35k)</button>
                   </div>
                 </div>
 
@@ -2324,34 +2349,43 @@ service cloud.firestore {
       }
     }
 
-    function calcBoostingLevelPrice(lvl) {
-      const n = Math.max(0, Math.floor(Number(lvl || 0)));
+    function calcBoostingMasteryPrice(tt) {
+      const n = Math.min(600, Math.max(0, Math.floor(Number(tt || 0))));
       if (n <= 0) return 0;
       if (n === 350) return 20000;
-      if (n >= 600) return Math.round(n * (35000 / 600));
+      if (n >= 600) return 35000;
       return Math.round(n * (20000 / 350));
     }
 
     function getBoostingSummary() {
       const pkgs = (state.boostingPackages || []).filter(p => (state.selectedBoostingIds || []).includes(p.id));
-      const lvl = Math.max(0, Math.floor(Number(document.getElementById("bst-lvl-input")?.value || 0)));
+      const lvlRanges = Array.from(document.querySelectorAll(".bst-lvl-range:checked")).map(el => ({
+        label: "Farm " + el.getAttribute("data-label"),
+        price: Number(el.getAttribute("data-price") || 0)
+      }));
+      const lvlPrice = lvlRanges.reduce((s, x) => s + x.price, 0);
+
+      const mastery = Math.min(600, Math.max(0, Math.floor(Number(document.getElementById("bst-mastery-input")?.value || 0))));
       const beli = Math.max(0, Number(document.getElementById("bst-beli-input")?.value || 0));
       const bounty = Math.max(0, Number(document.getElementById("bst-bounty-input")?.value || 0));
       const frag = Math.max(0, Math.floor(Number(document.getElementById("bst-frag-input")?.value || 0)));
 
-      const lvlPrice = calcBoostingLevelPrice(lvl);
+      const masteryPrice = calcBoostingMasteryPrice(mastery);
       const beliPrice = beli > 0 ? Math.round(beli * (10000 / 5)) : 0;
       const bountyPrice = bounty > 0 ? Math.round(bounty * 35000) : 0;
       const fragPrice = frag > 0 ? Math.round(frag * (7000 / 10000)) : 0;
 
-      const lines = pkgs.map(p => ({ label: p.name, price: Number(p.price || 0) }));
-      if (lvl > 0) lines.push({ label: `Farm ${lvl.toLocaleString("vi-VN")} Level`, price: lvlPrice });
+      const lines = [
+        ...pkgs.map(p => ({ label: p.name, price: Number(p.price || 0) })),
+        ...lvlRanges
+      ];
+      if (mastery > 0) lines.push({ label: `Farm ${mastery.toLocaleString("vi-VN")} Thông Thạo`, price: masteryPrice });
       if (beli > 0) lines.push({ label: `Farm ${beli} Triệu Beli`, price: beliPrice });
       if (bounty > 0) lines.push({ label: `Săn ${bounty} Triệu Bounty`, price: bountyPrice });
       if (frag > 0) lines.push({ label: `Farm ${frag.toLocaleString("vi-VN")} Fragments`, price: fragPrice });
 
       const total = lines.reduce((s, x) => s + Number(x.price || 0), 0);
-      return { lines, total, lvlPrice, beliPrice, bountyPrice, fragPrice };
+      return { lines, total, lvlPrice, masteryPrice, beliPrice, bountyPrice, fragPrice };
     }
 
     function renderBoosting() {
@@ -2394,7 +2428,9 @@ service cloud.firestore {
       const bp = document.getElementById("bst-beli-price");
       const bnp = document.getElementById("bst-bounty-price");
       const fp = document.getElementById("bst-frag-price");
+      const mp = document.getElementById("bst-mastery-price");
       if (lp) lp.textContent = fmt(sum.lvlPrice);
+      if (mp) mp.textContent = fmt(sum.masteryPrice);
       if (bp) bp.textContent = fmt(sum.beliPrice);
       if (bnp) bnp.textContent = fmt(sum.bountyPrice);
       if (fp) fp.textContent = fmt(sum.fragPrice);
@@ -5251,11 +5287,17 @@ service cloud.firestore {
       });
 
       // Boosting Customer & Admin Events
-      ["bst-lvl-input", "bst-beli-input", "bst-bounty-input", "bst-frag-input"].forEach(id => {
-        document.getElementById(id)?.addEventListener("input", () => renderBoosting());
+      ["bst-mastery-input", "bst-beli-input", "bst-bounty-input", "bst-frag-input"].forEach(id => {
+        document.getElementById(id)?.addEventListener("input", e => {
+          if (id === "bst-mastery-input" && Number(e.target.value) > 600) {
+            e.target.value = 600;
+          }
+          renderBoosting();
+        });
       });
-      document.querySelectorAll(".bst-lvl-preset").forEach(b => b.addEventListener("click", () => {
-        document.getElementById("bst-lvl-input").value = b.getAttribute("data-val");
+      document.querySelectorAll(".bst-lvl-range").forEach(chk => chk.addEventListener("change", () => renderBoosting()));
+      document.querySelectorAll(".bst-mastery-preset").forEach(b => b.addEventListener("click", () => {
+        document.getElementById("bst-mastery-input").value = b.getAttribute("data-val");
         renderBoosting();
       }));
       document.querySelectorAll(".bst-beli-preset").forEach(b => b.addEventListener("click", () => {
@@ -5340,7 +5382,8 @@ service cloud.firestore {
             if (typeof window._syncCustomerOrderAndDepWatchers === "function") window._syncCustomerOrderAndDepWatchers();
           }
           state.selectedBoostingIds = [];
-          ["bst-lvl-input", "bst-beli-input", "bst-bounty-input", "bst-frag-input"].forEach(id => {
+          document.querySelectorAll(".bst-lvl-range").forEach(chk => { chk.checked = false; });
+          ["bst-mastery-input", "bst-beli-input", "bst-bounty-input", "bst-frag-input"].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.value = 0;
           });
