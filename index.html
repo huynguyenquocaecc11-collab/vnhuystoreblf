@@ -190,6 +190,10 @@
         <i data-lucide="gem" class="w-4 h-4 text-cyan-400"></i>
         <span>Mua Robux Giá Rẻ</span>
       </button>
+      <button data-nav="boosting" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition">
+        <i data-lucide="swords" class="w-4 h-4 text-rose-400"></i>
+        <span>Cày Thuê Blox Fruits</span>
+      </button>
       <button id="btn-sidebar-fav" type="button" class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl font-semibold transition text-slate-300 hover:bg-purple-900/40 hover:text-white">
         <span class="flex items-center gap-3"><i data-lucide="heart" class="w-4 h-4 text-rose-400"></i><span>Acc đã yêu thích</span></span>
         <span id="sidebar-fav-badge" class="hidden px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 text-[11px] font-black">0</span>
@@ -531,6 +535,134 @@
         </div>
       </section>
 
+
+      <!-- VIEW: BLOX FRUITS BOOSTING -->
+      <section id="view-boosting" class="hidden max-w-5xl mx-auto space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-black text-white flex items-center gap-2">
+              <span class="w-8 h-8 rounded-xl bg-rose-500/20 text-rose-300 flex items-center justify-center"><i data-lucide="swords" class="w-5 h-5"></i></span>
+              <span>Cày Thuê Blox Fruits Uy Tín</span>
+            </h2>
+            <p class="text-xs text-slate-400 mt-1">Tick chọn nhiều gói cùng lúc hoặc nhập số lượng Level / Beli / Bounty / Fragments — hệ thống tự tính tiền chuẩn</p>
+          </div>
+          <div class="px-3.5 py-2 rounded-xl bg-card border border-purple-800/50 text-xs">
+            Số dư ví: <strong id="bst-user-balance" class="text-amber-400">0đ</strong>
+          </div>
+        </div>
+
+        <form id="boosting-order-form" class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+          <!-- Left 2 cols: Packages & Proportional Calculators -->
+          <div class="lg:col-span-2 space-y-5">
+            <!-- Fixed Packages -->
+            <div class="bg-card border border-purple-800/50 rounded-2xl p-4 sm:p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-bold text-sm sm:text-base text-white">1. Chọn Gói Cày Thuê (Có thể chọn nhiều)</h3>
+                <span class="text-[11px] text-purple-300">Tự động cộng dồn</span>
+              </div>
+              <div id="bst-packages-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+            </div>
+
+            <!-- Proportional Packages -->
+            <div class="bg-card border border-cyan-500/30 rounded-2xl p-4 sm:p-5 space-y-4">
+              <h3 class="font-bold text-sm sm:text-base text-white">2. Gói Farm Theo Số Lượng (Tính tỷ lệ thuận — để 0 nếu không mua)</h3>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <!-- Farm Level -->
+                <div class="bg-void/80 border border-purple-800/60 rounded-xl p-3.5 space-y-2">
+                  <div class="flex items-center justify-between text-xs">
+                    <strong class="text-fuchsia-300">⚔️ Farm Level</strong>
+                    <span id="bst-lvl-price" class="font-bold text-amber-400">0đ</span>
+                  </div>
+                  <p class="text-[11px] text-slate-400">350 Lvl = 20k • 600 Lvl = 35k (từ 600 tính tỷ lệ thuận)</p>
+                  <input id="bst-lvl-input" type="number" min="0" step="50" value="0" placeholder="Nhập số Level cần cày" class="w-full bg-card border border-purple-700 rounded-lg px-3 py-2 text-sm font-bold text-white" />
+                  <div class="flex flex-wrap gap-1.5">
+                    <button type="button" class="bst-lvl-preset px-2 py-0.5 rounded bg-purple-950 border border-purple-700/60 text-[11px] font-bold text-fuchsia-200" data-val="0">0</button>
+                    <button type="button" class="bst-lvl-preset px-2 py-0.5 rounded bg-purple-950 border border-purple-700/60 text-[11px] font-bold text-fuchsia-200" data-val="350">350 Lvl (20k)</button>
+                    <button type="button" class="bst-lvl-preset px-2 py-0.5 rounded bg-purple-950 border border-purple-700/60 text-[11px] font-bold text-fuchsia-200" data-val="600">600 Lvl (35k)</button>
+                    <button type="button" class="bst-lvl-preset px-2 py-0.5 rounded bg-purple-950 border border-purple-700/60 text-[11px] font-bold text-fuchsia-200" data-val="1200">1200 Lvl</button>
+                  </div>
+                </div>
+
+                <!-- Farm Beli -->
+                <div class="bg-void/80 border border-purple-800/60 rounded-xl p-3.5 space-y-2">
+                  <div class="flex items-center justify-between text-xs">
+                    <strong class="text-emerald-300">💵 Farm Tiền (Triệu Beli)</strong>
+                    <span id="bst-beli-price" class="font-bold text-amber-400">0đ</span>
+                  </div>
+                  <p class="text-[11px] text-slate-400">5 Triệu Beli = 10.000đ (tỷ lệ thuận 2k / 1M)</p>
+                  <input id="bst-beli-input" type="number" min="0" step="1" value="0" placeholder="Nhập số triệu Beli" class="w-full bg-card border border-purple-700 rounded-lg px-3 py-2 text-sm font-bold text-white" />
+                  <div class="flex flex-wrap gap-1.5">
+                    <button type="button" class="bst-beli-preset px-2 py-0.5 rounded bg-purple-950 border border-purple-700/60 text-[11px] font-bold text-emerald-200" data-val="0">0</button>
+                    <button type="button" class="bst-beli-preset px-2 py-0.5 rounded bg-purple-950 border border-purple-700/60 text-[11px] font-bold text-emerald-200" data-val="5">5M (10k)</button>
+                    <button type="button" class="bst-beli-preset px-2 py-0.5 rounded bg-purple-950 border border-purple-700/60 text-[11px] font-bold text-emerald-200" data-val="10">10M (20k)</button>
+                    <button type="button" class="bst-beli-preset px-2 py-0.5 rounded bg-purple-950 border border-purple-700/60 text-[11px] font-bold text-emerald-200" data-val="25">25M (50k)</button>
+                  </div>
+                </div>
+
+                <!-- Farm Bounty -->
+                <div class="bg-void/80 border border-purple-800/60 rounded-xl p-3.5 space-y-2">
+                  <div class="flex items-center justify-between text-xs">
+                    <strong class="text-rose-300">🏴‍☠️ Săn Bounty (Triệu)</strong>
+                    <span id="bst-bounty-price" class="font-bold text-amber-400">0đ</span>
+                  </div>
+                  <p class="text-[11px] text-slate-400">1 Triệu Bounty = 35.000đ (tỷ lệ thuận)</p>
+                  <input id="bst-bounty-input" type="number" min="0" step="0.5" value="0" placeholder="Nhập số triệu Bounty" class="w-full bg-card border border-purple-700 rounded-lg px-3 py-2 text-sm font-bold text-white" />
+                  <div class="flex flex-wrap gap-1.5">
+                    <button type="button" class="bst-bounty-preset px-2 py-0.5 rounded bg-purple-950 border border-purple-700/60 text-[11px] font-bold text-rose-200" data-val="0">0</button>
+                    <button type="button" class="bst-bounty-preset px-2 py-0.5 rounded bg-purple-950 border border-purple-700/60 text-[11px] font-bold text-rose-200" data-val="1">1M (35k)</button>
+                    <button type="button" class="bst-bounty-preset px-2 py-0.5 rounded bg-purple-950 border border-purple-700/60 text-[11px] font-bold text-rose-200" data-val="2">2M (70k)</button>
+                    <button type="button" class="bst-bounty-preset px-2 py-0.5 rounded bg-purple-950 border border-purple-700/60 text-[11px] font-bold text-rose-200" data-val="5">5M (175k)</button>
+                  </div>
+                </div>
+
+                <!-- Farm Fragments -->
+                <div class="bg-void/80 border border-purple-800/60 rounded-xl p-3.5 space-y-2">
+                  <div class="flex items-center justify-between text-xs">
+                    <strong class="text-cyan-300">🔮 Điểm Fragments (F)</strong>
+                    <span id="bst-frag-price" class="font-bold text-amber-400">0đ</span>
+                  </div>
+                  <p class="text-[11px] text-slate-400">10.000 Điểm F = 7.000đ (tỷ lệ thuận)</p>
+                  <input id="bst-frag-input" type="number" min="0" step="1000" value="0" placeholder="Nhập số điểm Fragments" class="w-full bg-card border border-purple-700 rounded-lg px-3 py-2 text-sm font-bold text-white" />
+                  <div class="flex flex-wrap gap-1.5">
+                    <button type="button" class="bst-frag-preset px-2 py-0.5 rounded bg-purple-950 border border-purple-700/60 text-[11px] font-bold text-cyan-200" data-val="0">0</button>
+                    <button type="button" class="bst-frag-preset px-2 py-0.5 rounded bg-purple-950 border border-purple-700/60 text-[11px] font-bold text-cyan-200" data-val="10000">10k F (7k)</button>
+                    <button type="button" class="bst-frag-preset px-2 py-0.5 rounded bg-purple-950 border border-purple-700/60 text-[11px] font-bold text-cyan-200" data-val="20000">20k F (14k)</button>
+                    <button type="button" class="bst-frag-preset px-2 py-0.5 rounded bg-purple-950 border border-purple-700/60 text-[11px] font-bold text-cyan-200" data-val="50000">50k F (35k)</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right col: Order Summary & Account Credentials -->
+          <div class="lg:col-span-1 bg-card border border-rose-500/40 rounded-2xl p-5 space-y-4 lg:sticky lg:top-20">
+            <h3 class="font-bold text-base text-white">3. Thông Tin Acc & Thanh Toán</h3>
+
+            <div class="bg-void/90 border border-purple-800/60 rounded-xl p-3.5 space-y-2">
+              <div class="text-xs text-slate-400">Dịch vụ đã chọn:</div>
+              <div id="bst-selected-summary" class="text-xs text-cyan-200 space-y-1 max-h-36 overflow-y-auto">Chưa chọn gói nào</div>
+              <div class="pt-2 border-t border-purple-900/50 flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-300">Tổng tiền:</span>
+                <strong id="bst-total-price" class="text-2xl font-black text-amber-400">0đ</strong>
+              </div>
+              <div id="bst-balance-hint" class="text-[11px] font-semibold"></div>
+            </div>
+
+            <div class="space-y-2.5">
+              <input id="bst-acc-user" type="text" required placeholder="Tên đăng nhập Roblox *" class="w-full bg-void border border-purple-800 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+              <input id="bst-acc-pass" type="text" required placeholder="Mật khẩu Roblox *" class="w-full bg-void border border-purple-800 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+              <textarea id="bst-acc-note" rows="2" placeholder="Ghi chú (VD: đang ở Sea 2, mã Backup Code nếu có 2-Step...)" class="w-full bg-void border border-purple-800 rounded-xl px-3.5 py-2 text-xs text-white"></textarea>
+            </div>
+
+            <button id="btn-buy-boosting" type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-rose-500 to-fuchsia-600 hover:opacity-95 text-white font-black text-sm shadow-lg shadow-rose-500/20">
+              Đặt Cày Thuê Ngay
+            </button>
+            <p class="text-[11px] text-slate-400 leading-relaxed">* TK/MK của bạn được mã hóa phân quyền riêng, chỉ Admin nhận đơn mới xem được. Theo dõi tiến độ trực tiếp ở mục Lịch sử.</p>
+          </div>
+        </form>
+      </section>
+
       <!-- VIEW: LUCKY WHEEL -->
       <section id="view-wheel" class="hidden space-y-6">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-center bg-card border border-purple-800/50 rounded-2xl p-5 sm:p-8">
@@ -751,6 +883,7 @@
               <button data-admtab="wheel" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-card text-slate-300">Sửa Vòng quay</button>
               <button data-admtab="voucher" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-card text-slate-300">Tạo Voucher</button>
               <button data-admtab="robux" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-card text-slate-300 inline-flex items-center gap-1.5"><span>Đơn & Giá Robux</span><span id="adm-tab-rbx-badge" class="hidden px-1.5 py-0.5 rounded-full bg-cyan-500 text-slate-950 text-[10px] font-black">0</span></button>
+              <button data-admtab="boosting" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-card text-slate-300 inline-flex items-center gap-1.5"><span>Cày Thuê BF</span><span id="adm-tab-bst-badge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black">0</span></button>
               <button data-admtab="deposit" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-card text-slate-300 inline-flex items-center gap-1.5">
                 <span>Duyệt Nạp tiền</span>
                 <span id="adm-tab-dep-badge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black">0</span>
@@ -970,6 +1103,32 @@
             <div class="lg:col-span-2 bg-card border border-purple-800/50 rounded-2xl p-5 space-y-3">
               <h3 class="font-bold text-base text-white">Danh sách đơn mua Robux</h3>
               <div id="adm-robux-orders-list" class="space-y-2.5 text-sm"></div>
+            </div>
+          </div>
+
+
+          <!-- Admin Tab: Blox Fruits Boosting -->
+          <div id="adm-panel-boosting" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <form id="adm-bst-pkg-form" class="lg:col-span-1 bg-card border border-purple-800/50 rounded-2xl p-5 space-y-3 h-fit">
+              <h3 id="adm-bst-form-title" class="font-bold text-base text-white">+ Thêm Gói Cày Thuê</h3>
+              <input id="adm-bst-name" type="text" required placeholder="Tên gói (VD: Gạt Cần, Up Yoru V3...)" class="w-full bg-void border border-purple-800 rounded-xl px-3 py-2 text-sm text-white" />
+              <div class="grid grid-cols-2 gap-2">
+                <select id="adm-bst-group" class="bg-void border border-purple-800 rounded-xl px-3 py-2 text-xs text-white">
+                  <option value="Tộc V4 & Event">Tộc V4 & Event</option>
+                  <option value="Kiếm, Súng & Nhiệm vụ">Kiếm, Súng & Nhiệm vụ</option>
+                  <option value="Võ & 400 Thông Thạo">Võ & 400 Thông Thạo</option>
+                </select>
+                <input id="adm-bst-price" type="number" min="1000" required placeholder="Giá (VNĐ)" class="bg-void border border-purple-800 rounded-xl px-3 py-2 text-sm text-white" />
+              </div>
+              <div class="flex gap-2">
+                <button id="adm-bst-submit-btn" type="submit" class="flex-1 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-sm">Thêm Gói</button>
+                <button id="btn-cancel-edit-bst" type="button" class="hidden px-3 py-2 rounded-xl bg-slate-700 text-white text-xs font-bold">Hủy</button>
+              </div>
+              <div class="pt-3 border-t border-purple-900/50 space-y-2 max-h-80 overflow-y-auto" id="adm-bst-pkg-list"></div>
+            </form>
+            <div class="lg:col-span-2 bg-card border border-purple-800/50 rounded-2xl p-5 space-y-3">
+              <h3 class="font-bold text-base text-white">Danh sách đơn Cày Thuê Blox Fruits</h3>
+              <div id="adm-bst-orders-list" class="space-y-2.5 text-sm"></div>
             </div>
           </div>
 
@@ -1375,6 +1534,23 @@ service cloud.firestore {
       { id: "a8", code: "#BF08", game: "Blox Fruits", title: "Acc Cày Sẵn Tộc V4 Full Gear + Dough Thức Tỉnh", rank: "Max Lv", price: 220000, anim: "float", sold: false, img: IMG_MOBA, details: "Đã mở khóa đầy đủ kỹ năng, giao dịch tự động." },
     ];
 
+        const DEFAULT_BOOSTING_PACKAGES = [
+      { id: "bst-gatcan", group: "Tộc V4 & Event", name: "Gạt Cần", price: 20000 },
+      { id: "bst-gear", group: "Tộc V4 & Event", name: "1 Gear cho Tộc V4", price: 10000 },
+      { id: "bst-levi", group: "Tộc V4 & Event", name: "Tim Leviathan", price: 25000 },
+      { id: "bst-yoruv3", group: "Tộc V4 & Event", name: "Up Yoru V3", price: 80000 },
+      { id: "bst-cdk", group: "Kiếm, Súng & Nhiệm vụ", name: "Làm nhiệm vụ CDK", price: 15000 },
+      { id: "bst-yama", group: "Kiếm, Súng & Nhiệm vụ", name: "Kiếm Yama", price: 15000 },
+      { id: "bst-tushita", group: "Kiếm, Súng & Nhiệm vụ", name: "Kiếm Tushita", price: 15000 },
+      { id: "bst-soulguitar", group: "Kiếm, Súng & Nhiệm vụ", name: "Soul Guitar", price: 15000 },
+      { id: "bst-vomau", group: "Võ & 400 Thông Thạo", name: "Lấy Võ Máu + Nguyên liệu", price: 40000 },
+      { id: "bst-shgh", group: "Võ & 400 Thông Thạo", name: "Võ Super Human / God Human (kèm 400 TT)", price: 15000 },
+      { id: "bst-vorong", group: "Võ & 400 Thông Thạo", name: "Võ Rồng v1/v2 (kèm 400 TT)", price: 15000 },
+      { id: "bst-vodien", group: "Võ & 400 Thông Thạo", name: "Võ Điện v1/v2 (kèm 400 TT)", price: 15000 },
+      { id: "bst-haccuoc", group: "Võ & 400 Thông Thạo", name: "Võ Hắc Cước v1/v2 (kèm 400 TT)", price: 15000 },
+      { id: "bst-nguoica", group: "Võ & 400 Thông Thạo", name: "Võ Người Cá v1/v2 (kèm 400 TT)", price: 15000 }
+    ];
+
     const DEFAULT_VOUCHERS = [
       { id: "v1", code: "GIAM10", type: "percent", value: 10 },
       { id: "v2", code: "HUY50K", type: "fixed", value: 50000 },
@@ -1419,6 +1595,10 @@ service cloud.firestore {
       robuxMin: 75,
       robuxNote: "Mua qua Gamepass (nhận Robux sau 5–7 ngày) hoặc chuyển Group. Nhớ tạo sẵn Gamepass đúng giá và dán link nếu chọn Gamepass.",
       robuxOrders: [],
+      boostingPackages: [...DEFAULT_BOOSTING_PACKAGES],
+      selectedBoostingIds: [],
+      editingBoostingPkgId: null,
+      boostingOrders: [],
       userChat: null,
       adminChats: {},
       activeChatUid: null,
@@ -1708,7 +1888,7 @@ service cloud.firestore {
 
     function switchView(v) {
       state.view = v;
-      ["home", "shop", "robux", "wheel", "deposit", "history", "admin"].forEach(id => {
+      ["home", "shop", "robux", "boosting", "wheel", "deposit", "history", "admin"].forEach(id => {
         document.getElementById(`view-${id}`).classList.toggle("hidden", id !== v);
       });
       document.querySelectorAll(".nav-item").forEach(btn => {
@@ -1839,6 +2019,7 @@ service cloud.firestore {
       renderShop();
       renderWheelInfo();
       renderRobux();
+      renderBoosting();
       renderDepositInfo();
       renderHistory();
       renderCart();
@@ -2137,6 +2318,108 @@ service cloud.firestore {
       }
     }
 
+    function calcBoostingLevelPrice(lvl) {
+      const n = Math.max(0, Math.floor(Number(lvl || 0)));
+      if (n <= 0) return 0;
+      if (n === 350) return 20000;
+      if (n >= 600) return Math.round(n * (35000 / 600));
+      return Math.round(n * (20000 / 350));
+    }
+
+    function getBoostingSummary() {
+      const pkgs = (state.boostingPackages || []).filter(p => (state.selectedBoostingIds || []).includes(p.id));
+      const lvl = Math.max(0, Math.floor(Number(document.getElementById("bst-lvl-input")?.value || 0)));
+      const beli = Math.max(0, Number(document.getElementById("bst-beli-input")?.value || 0));
+      const bounty = Math.max(0, Number(document.getElementById("bst-bounty-input")?.value || 0));
+      const frag = Math.max(0, Math.floor(Number(document.getElementById("bst-frag-input")?.value || 0)));
+
+      const lvlPrice = calcBoostingLevelPrice(lvl);
+      const beliPrice = beli > 0 ? Math.round(beli * (10000 / 5)) : 0;
+      const bountyPrice = bounty > 0 ? Math.round(bounty * 35000) : 0;
+      const fragPrice = frag > 0 ? Math.round(frag * (7000 / 10000)) : 0;
+
+      const lines = pkgs.map(p => ({ label: p.name, price: Number(p.price || 0) }));
+      if (lvl > 0) lines.push({ label: `Farm ${lvl.toLocaleString("vi-VN")} Level`, price: lvlPrice });
+      if (beli > 0) lines.push({ label: `Farm ${beli} Triệu Beli`, price: beliPrice });
+      if (bounty > 0) lines.push({ label: `Săn ${bounty} Triệu Bounty`, price: bountyPrice });
+      if (frag > 0) lines.push({ label: `Farm ${frag.toLocaleString("vi-VN")} Fragments`, price: fragPrice });
+
+      const total = lines.reduce((s, x) => s + Number(x.price || 0), 0);
+      return { lines, total, lvlPrice, beliPrice, bountyPrice, fragPrice };
+    }
+
+    function renderBoosting() {
+      const u = getActiveUser();
+      const balEl = document.getElementById("bst-user-balance");
+      if (balEl) balEl.textContent = u ? fmt(u.balance) : "0đ (Chưa đăng nhập)";
+
+      const grid = document.getElementById("bst-packages-grid");
+      if (grid) {
+        const pkgs = state.boostingPackages || [];
+        grid.innerHTML = pkgs.map(p => {
+          const checked = (state.selectedBoostingIds || []).includes(p.id);
+          return `
+            <label class="cursor-pointer p-3 rounded-xl border transition flex items-center justify-between gap-2 ${checked ? "bg-rose-500/15 border-rose-400" : "bg-void/70 border-purple-800/60 hover:border-purple-600"}">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <input type="checkbox" class="bst-pkg-chk accent-rose-500 w-4 h-4 shrink-0" value="${esc(p.id)}" ${checked ? "checked" : ""} />
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-white truncate">${esc(p.name)}</div>
+                  <div class="text-[10px] text-slate-400">${esc(p.group || "Blox Fruits")}</div>
+                </div>
+              </div>
+              <span class="text-xs font-black text-amber-400 shrink-0">${fmt(p.price)}</span>
+            </label>
+          `;
+        }).join("");
+        grid.querySelectorAll(".bst-pkg-chk").forEach(chk => chk.addEventListener("change", () => {
+          const id = chk.value;
+          if (!Array.isArray(state.selectedBoostingIds)) state.selectedBoostingIds = [];
+          if (chk.checked) {
+            if (!state.selectedBoostingIds.includes(id)) state.selectedBoostingIds.push(id);
+          } else {
+            state.selectedBoostingIds = state.selectedBoostingIds.filter(x => x !== id);
+          }
+          renderBoosting();
+        }));
+      }
+
+      const sum = getBoostingSummary();
+      const lp = document.getElementById("bst-lvl-price");
+      const bp = document.getElementById("bst-beli-price");
+      const bnp = document.getElementById("bst-bounty-price");
+      const fp = document.getElementById("bst-frag-price");
+      if (lp) lp.textContent = fmt(sum.lvlPrice);
+      if (bp) bp.textContent = fmt(sum.beliPrice);
+      if (bnp) bnp.textContent = fmt(sum.bountyPrice);
+      if (fp) fp.textContent = fmt(sum.fragPrice);
+
+      const sumBox = document.getElementById("bst-selected-summary");
+      if (sumBox) {
+        sumBox.innerHTML = sum.lines.length === 0
+          ? `<span class="text-slate-400">Chưa chọn gói nào</span>`
+          : sum.lines.map(x => `<div class="flex justify-between gap-2"><span class="truncate">• ${esc(x.label)}</span><strong class="text-amber-300 shrink-0">${fmt(x.price)}</strong></div>`).join("");
+      }
+      const totEl = document.getElementById("bst-total-price");
+      if (totEl) totEl.textContent = fmt(sum.total);
+
+      const hintEl = document.getElementById("bst-balance-hint");
+      if (hintEl) {
+        if (!u) {
+          hintEl.className = "text-[11px] text-amber-300 font-semibold";
+          hintEl.textContent = "Vui lòng đăng nhập để đặt cày thuê.";
+        } else if (sum.total === 0) {
+          hintEl.className = "text-[11px] text-slate-400";
+          hintEl.textContent = "Hãy chọn ít nhất 1 gói hoặc nhập số lượng.";
+        } else if (u.balance >= sum.total) {
+          hintEl.className = "text-[11px] text-emerald-300 font-semibold";
+          hintEl.textContent = `Đủ số dư! Còn lại sau đặt: ${fmt(u.balance - sum.total)}`;
+        } else {
+          hintEl.className = "text-[11px] text-rose-300 font-semibold";
+          hintEl.textContent = `Ví còn thiếu ${fmt(sum.total - u.balance)} (nạp thêm để đặt).`;
+        }
+      }
+    }
+
     function renderDepositInfo() {
       const u = getActiveUser();
       const uname = u ? u.username.toUpperCase() : "KHACH";
@@ -2177,7 +2460,28 @@ service cloud.firestore {
               <span class="text-fuchsia-300">${esc(o.code)}</span>
               <span class="text-amber-400">${fmt(o.total)}</span>
             </div>
-            ${o.type === "robux" ? (() => {
+            ${o.type === "boosting" ? (() => {
+              const liveBst = (state.boostingOrders || []).find(b => b.id === o.id);
+              const st = (liveBst && liveBst.status) || o.boostingStatus || "pending";
+              const admReply = (liveBst && liveBst.adminNote) || o.adminNote || "";
+              const stBadge = st === "done"
+                ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">✅ Đã hoàn thành</span>`
+                : st === "working"
+                  ? `<span class="px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 text-[11px] font-bold">⚔️ Admin đang cày</span>`
+                  : st === "refunded"
+                    ? `<span class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 text-[11px] font-bold">↩️ Đã hoàn tiền</span>`
+                    : `<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[11px] font-bold">⏳ Chờ nhận đơn</span>`;
+              return `
+              <div class="p-2.5 rounded-lg bg-card border border-rose-500/40 text-xs space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-bold text-rose-300">⚔️ Cày Thuê Blox Fruits</span>
+                  ${stBadge}
+                </div>
+                <div class="text-white font-semibold">${esc(o.boostingSummary || "")}</div>
+                <div class="text-slate-300">Acc Roblox: <strong class="select-all">${esc(o.robloxUser || "")}</strong></div>
+                ${admReply ? `<div class="text-emerald-300 font-semibold">💬 Admin: ${esc(admReply)}</div>` : ""}
+              </div>`;
+            })() : o.type === "robux" ? (() => {
               const liveRbx = (state.robuxOrders || []).find(r => r.id === o.id);
               const st = (liveRbx && liveRbx.status) || o.robuxStatus || "pending";
               const stBadge = st === "done"
@@ -2731,7 +3035,7 @@ service cloud.firestore {
       document.querySelectorAll(".adm-tab-btn").forEach(b => {
         const t = b.getAttribute("data-admtab");
         const active = t === state.adminTab;
-        b.className = `adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold ${(t === "deposit" || t === "chat" || t === "robux") ? "inline-flex items-center gap-1.5 " : ""}${active ? "bg-fuchsia-600 text-white" : "bg-card text-slate-300"}`;
+        b.className = `adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold ${(t === "deposit" || t === "chat" || t === "robux" || t === "boosting") ? "inline-flex items-center gap-1.5 " : ""}${active ? "bg-fuchsia-600 text-white" : "bg-card text-slate-300"}`;
         document.getElementById(`adm-panel-${t}`).classList.toggle("hidden", !active);
       });
 
@@ -3014,6 +3318,139 @@ service cloud.firestore {
           saveState();
           renderAll();
           toast(`Đã hoàn ${fmt(rObj.total)} cho ${rObj.username}!`, "info");
+        }));
+      }
+
+      // Boosting Packages & Orders
+      const bstPendingCount = (state.boostingOrders || []).filter(b => b.status === "pending" || b.status === "working").length;
+      const bstBadge = document.getElementById("adm-tab-bst-badge");
+      if (bstBadge) {
+        bstBadge.textContent = bstPendingCount;
+        bstBadge.classList.toggle("hidden", bstPendingCount <= 0);
+      }
+      const bstPkgBox = document.getElementById("adm-bst-pkg-list");
+      if (bstPkgBox) {
+        bstPkgBox.innerHTML = (state.boostingPackages || []).map(p => `
+          <div class="p-2.5 rounded-xl bg-void/70 border ${state.editingBoostingPkgId === p.id ? "border-cyan-400" : "border-purple-900/50"} flex items-center justify-between gap-2 text-xs">
+            <div class="min-w-0">
+              <div class="font-bold text-white truncate">${esc(p.name)}</div>
+              <div class="text-[10px] text-slate-400">${esc(p.group)} • <strong class="text-amber-400">${fmt(p.price)}</strong></div>
+            </div>
+            <div class="flex gap-1 shrink-0">
+              <button type="button" class="adm-edit-bst px-2 py-1 rounded bg-cyan-500/20 text-cyan-300 font-bold" data-id="${esc(p.id)}">Sửa</button>
+              <button type="button" class="adm-del-bst px-2 py-1 rounded bg-rose-500/20 text-rose-300 font-bold" data-id="${esc(p.id)}">Xóa</button>
+            </div>
+          </div>
+        `).join("");
+        bstPkgBox.querySelectorAll(".adm-edit-bst").forEach(b => b.addEventListener("click", () => {
+          const p = (state.boostingPackages || []).find(x => x.id === b.getAttribute("data-id"));
+          if (!p) return;
+          state.editingBoostingPkgId = p.id;
+          document.getElementById("adm-bst-name").value = p.name;
+          document.getElementById("adm-bst-group").value = p.group || "Tộc V4 & Event";
+          document.getElementById("adm-bst-price").value = p.price;
+          document.getElementById("adm-bst-form-title").textContent = "✏️ Đang Sửa Gói: " + p.name;
+          document.getElementById("adm-bst-submit-btn").textContent = "Lưu";
+          document.getElementById("btn-cancel-edit-bst").classList.remove("hidden");
+          renderAdmin();
+        }));
+        bstPkgBox.querySelectorAll(".adm-del-bst").forEach(b => b.addEventListener("click", () => {
+          const id = b.getAttribute("data-id");
+          state.boostingPackages = (state.boostingPackages || []).filter(x => x.id !== id);
+          if (state.editingBoostingPkgId === id) {
+            state.editingBoostingPkgId = null;
+            document.getElementById("adm-bst-pkg-form")?.reset();
+            document.getElementById("adm-bst-form-title").textContent = "+ Thêm Gói Cày Thuê";
+            document.getElementById("adm-bst-submit-btn").textContent = "Thêm Gói";
+            document.getElementById("btn-cancel-edit-bst").classList.add("hidden");
+          }
+          saveState();
+          pushPublicStateToFirebase(false);
+          renderAll();
+        }));
+      }
+
+      const bstOrdBox = document.getElementById("adm-bst-orders-list");
+      if (bstOrdBox) {
+        const bList = state.boostingOrders || [];
+        bstOrdBox.innerHTML = bList.length === 0
+          ? `<p class="text-xs text-slate-400">Chưa có đơn cày thuê nào.</p>`
+          : bList.map(b => {
+            const stCls = b.status === "done"
+              ? "border-emerald-500/40"
+              : b.status === "working"
+                ? "border-cyan-400/70"
+                : b.status === "refunded"
+                  ? "border-rose-500/40"
+                  : "border-amber-400/60";
+            const stTxt = b.status === "done"
+              ? `<span class="text-emerald-400 font-bold text-xs">✅ Đã xong</span>`
+              : b.status === "working"
+                ? `<span class="text-cyan-300 font-bold text-xs">⚔️ Đang cày</span>`
+                : b.status === "refunded"
+                  ? `<span class="text-rose-400 font-bold text-xs">↩️ Đã hoàn tiền</span>`
+                  : `<span class="text-amber-300 font-bold text-xs">⏳ Chờ nhận</span>`;
+            return `
+            <div class="p-3 rounded-xl bg-void/70 border ${stCls} space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div><strong class="text-fuchsia-300">${esc(b.code)}</strong> • <span class="text-white font-bold">${esc(b.username)}</span> • <strong class="text-amber-400">${fmt(b.total)}</strong></div>
+                ${stTxt}
+              </div>
+              <div class="text-xs text-cyan-200 font-semibold">${esc(b.summary || "")}</div>
+              <div class="text-xs text-emerald-300">TK: <strong class="font-mono select-all">${esc(b.robloxUser)}</strong> | MK: <strong class="font-mono select-all">${esc(b.robloxPass)}</strong></div>
+              ${b.note ? `<div class="text-[11px] text-slate-400">Ghi chú: ${esc(b.note)}</div>` : ""}
+              <div class="flex flex-wrap gap-1.5 pt-1">
+                <button type="button" class="adm-bst-copy px-2 py-1 rounded bg-purple-800/70 text-white text-xs font-bold" data-copy="${esc((b.robloxUser || "") + "|" + (b.robloxPass || ""))}">Copy TK|MK</button>
+                ${b.status === "pending" ? `<button type="button" class="adm-bst-work px-2.5 py-1 rounded bg-cyan-500/20 text-cyan-300 text-xs font-bold" data-id="${esc(b.id)}">Nhận cày</button>` : ""}
+                ${(b.status === "pending" || b.status === "working") ? `
+                  <button type="button" class="adm-bst-done px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-300 text-xs font-bold" data-id="${esc(b.id)}">Hoàn thành</button>
+                  <button type="button" class="adm-bst-refund px-2.5 py-1 rounded bg-rose-500/20 text-rose-300 text-xs font-bold" data-id="${esc(b.id)}">Hoàn tiền</button>
+                ` : ""}
+              </div>
+            </div>`;
+          }).join("");
+        bstOrdBox.querySelectorAll(".adm-bst-copy").forEach(btn => btn.addEventListener("click", () => {
+          copyText(btn.getAttribute("data-copy"), "TK|MK Roblox");
+        }));
+        bstOrdBox.querySelectorAll(".adm-bst-work").forEach(btn => btn.addEventListener("click", async () => {
+          const bid = btn.getAttribute("data-id");
+          const obj = state.boostingOrders.find(x => x.id === bid);
+          if (!obj) return;
+          obj.status = "working";
+          if (fbRtdb) await fbRtdb.ref("boosting_orders/" + bid + "/status").set("working").catch(() => {});
+          saveState();
+          renderAll();
+          toast(`Đã nhận cày đơn ${obj.code}!`, "info");
+        }));
+        bstOrdBox.querySelectorAll(".adm-bst-done").forEach(btn => btn.addEventListener("click", async () => {
+          const bid = btn.getAttribute("data-id");
+          const obj = state.boostingOrders.find(x => x.id === bid);
+          if (!obj) return;
+          const note = "Đã cày xong, bạn vào kiểm tra và đổi mật khẩu nhé!";
+          obj.status = "done";
+          obj.adminNote = note;
+          if (fbRtdb) {
+            await fbRtdb.ref("boosting_orders/" + bid).update({ status: "done", adminNote: note }).catch(() => {});
+          }
+          saveState();
+          renderAll();
+          toast(`Đã hoàn thành đơn ${obj.code}!`, "success");
+        }));
+        bstOrdBox.querySelectorAll(".adm-bst-refund").forEach(btn => btn.addEventListener("click", async () => {
+          const bid = btn.getAttribute("data-id");
+          const obj = state.boostingOrders.find(x => x.id === bid);
+          if (!obj || (obj.status !== "pending" && obj.status !== "working")) return;
+          obj.status = "refunded";
+          if (fbRtdb && obj.uid) {
+            await fbRtdb.ref("users/" + obj.uid + "/balance").transaction(cur => Number(cur || 0) + Number(obj.total || 0)).catch(() => {});
+            await fbRtdb.ref("boosting_orders/" + bid + "/status").set("refunded").catch(() => {});
+          }
+          const lu = state.users.find(u => u.username === obj.username);
+          if (lu) lu.balance = Number(lu.balance || 0) + Number(obj.total || 0);
+          addWalletLog(obj.username, Number(obj.total || 0), `Hoàn tiền Cày Thuê ${obj.code}`, obj.summary || "");
+          saveState();
+          renderAll();
+          toast(`Đã hoàn ${fmt(obj.total)} cho ${obj.username}!`, "info");
         }));
       }
 
@@ -4803,6 +5240,145 @@ service cloud.firestore {
         toast("Đã lưu cấu hình tỷ giá Robux và đồng bộ!", "success");
       });
 
+      // Boosting Customer & Admin Events
+      ["bst-lvl-input", "bst-beli-input", "bst-bounty-input", "bst-frag-input"].forEach(id => {
+        document.getElementById(id)?.addEventListener("input", () => renderBoosting());
+      });
+      document.querySelectorAll(".bst-lvl-preset").forEach(b => b.addEventListener("click", () => {
+        document.getElementById("bst-lvl-input").value = b.getAttribute("data-val");
+        renderBoosting();
+      }));
+      document.querySelectorAll(".bst-beli-preset").forEach(b => b.addEventListener("click", () => {
+        document.getElementById("bst-beli-input").value = b.getAttribute("data-val");
+        renderBoosting();
+      }));
+      document.querySelectorAll(".bst-bounty-preset").forEach(b => b.addEventListener("click", () => {
+        document.getElementById("bst-bounty-input").value = b.getAttribute("data-val");
+        renderBoosting();
+      }));
+      document.querySelectorAll(".bst-frag-preset").forEach(b => b.addEventListener("click", () => {
+        document.getElementById("bst-frag-input").value = b.getAttribute("data-val");
+        renderBoosting();
+      }));
+
+      document.getElementById("boosting-order-form")?.addEventListener("submit", async e => {
+        e.preventDefault();
+        const u = getActiveUser();
+        if (!u) {
+          document.getElementById("auth-modal").classList.remove("hidden");
+          return toast("Vui lòng đăng nhập để đặt cày thuê!", "error");
+        }
+        if (checkAndApplyNegBan(u)) return toast("Tài khoản đã bị khóa do âm số dư quá 48 giờ!", "error");
+
+        const sum = getBoostingSummary();
+        if (sum.lines.length === 0 || sum.total <= 0) {
+          return toast("Vui lòng chọn ít nhất 1 gói cày thuê!", "error");
+        }
+        const robloxUser = document.getElementById("bst-acc-user").value.trim();
+        const robloxPass = document.getElementById("bst-acc-pass").value.trim();
+        const note = document.getElementById("bst-acc-note").value.trim();
+        if (!robloxUser || !robloxPass) return toast("Vui lòng nhập đầy đủ TK và MK Roblox!", "error");
+
+        if (u.balance < sum.total) {
+          switchView("deposit");
+          return toast(`Số dư ví thiếu ${fmt(sum.total - u.balance)}. Vui lòng nạp thêm!`, "error");
+        }
+
+        const btnBst = document.getElementById("btn-buy-boosting");
+        if (btnBst) btnBst.disabled = true;
+        try {
+          u.balance -= sum.total;
+          saveState();
+          await syncActiveUserBalanceToFirebase(u);
+
+          const uid = (fbRtdb && firebase.auth().currentUser) ? firebase.auth().currentUser.uid : (u.uid || null);
+          const ordId = "bst-" + Date.now();
+          const ordCode = "#CAY" + Math.floor(1000 + Math.random() * 9000);
+          const summaryText = sum.lines.map(x => x.label).join(", ");
+          const newOrder = {
+            id: ordId,
+            code: ordCode,
+            type: "boosting",
+            username: u.username,
+            uid: uid || "",
+            robloxUser,
+            boostingSummary: summaryText,
+            boostingStatus: "pending",
+            total: sum.total,
+            at: Date.now()
+          };
+          const bstRecord = {
+            id: ordId,
+            code: ordCode,
+            uid: uid || "",
+            username: u.username,
+            robloxUser,
+            robloxPass,
+            note,
+            summary: summaryText,
+            total: sum.total,
+            status: "pending",
+            at: Date.now()
+          };
+          state.orders.unshift(newOrder);
+          state.boostingOrders.unshift(bstRecord);
+          addWalletLog(u.username, -sum.total, `Cày Thuê ${ordCode}`, summaryText);
+          pushPublicFeed(`⚔️ ${maskName(u.username)} vừa đặt Cày Thuê: ${summaryText} (${fmt(sum.total)})`, false);
+          if (fbRtdb && uid) {
+            fbRtdb.ref("orders/" + uid + "/" + ordId).set(newOrder).catch(() => {});
+            fbRtdb.ref("boosting_orders/" + ordId).set(bstRecord).catch(() => {});
+          }
+          state.selectedBoostingIds = [];
+          ["bst-lvl-input", "bst-beli-input", "bst-bounty-input", "bst-frag-input"].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.value = 0;
+          });
+          document.getElementById("bst-acc-pass").value = "";
+          document.getElementById("bst-acc-note").value = "";
+          saveState();
+          switchView("history");
+          toast(`Đặt đơn Cày Thuê ${ordCode} thành công!`, "success");
+        } finally {
+          if (btnBst) btnBst.disabled = false;
+        }
+      });
+
+      document.getElementById("btn-cancel-edit-bst")?.addEventListener("click", () => {
+        state.editingBoostingPkgId = null;
+        document.getElementById("adm-bst-pkg-form")?.reset();
+        document.getElementById("adm-bst-form-title").textContent = "+ Thêm Gói Cày Thuê";
+        document.getElementById("adm-bst-submit-btn").textContent = "Thêm Gói";
+        document.getElementById("btn-cancel-edit-bst").classList.add("hidden");
+        renderAdmin();
+      });
+
+      document.getElementById("adm-bst-pkg-form")?.addEventListener("submit", e => {
+        e.preventDefault();
+        const name = document.getElementById("adm-bst-name").value.trim();
+        const group = document.getElementById("adm-bst-group").value;
+        const price = Number(document.getElementById("adm-bst-price").value || 0);
+        if (!name || price <= 0) return toast("Nhập tên gói và giá hợp lệ!", "error");
+        if (state.editingBoostingPkgId) {
+          const idx = (state.boostingPackages || []).findIndex(x => x.id === state.editingBoostingPkgId);
+          if (idx !== -1) {
+            state.boostingPackages[idx] = { ...state.boostingPackages[idx], name, group, price };
+          }
+          state.editingBoostingPkgId = null;
+          document.getElementById("adm-bst-form-title").textContent = "+ Thêm Gói Cày Thuê";
+          document.getElementById("adm-bst-submit-btn").textContent = "Thêm Gói";
+          document.getElementById("btn-cancel-edit-bst").classList.add("hidden");
+          toast("Đã cập nhật gói cày thuê!", "success");
+        } else {
+          if (!Array.isArray(state.boostingPackages)) state.boostingPackages = [];
+          state.boostingPackages.push({ id: "bst-" + Date.now(), group, name, price });
+          toast("Đã thêm gói cày thuê mới!", "success");
+        }
+        e.target.reset();
+        saveState();
+        renderAll();
+        pushPublicStateToFirebase(false);
+      });
+
       document.getElementById("btn-push-fb").addEventListener("click", () => {
         pushPublicStateToFirebase(true);
       });
@@ -4826,6 +5402,12 @@ service cloud.firestore {
             }
             // Admin listens to all deposits & users in real time
             let prevPendingDeps = null;
+            fbRtdb.ref("boosting_orders").on("value", (snap) => {
+              const val = snap.val();
+              state.boostingOrders = val ? Object.values(val).sort((a, b) => Number(b.at || 0) - Number(a.at || 0)) : [];
+              saveState();
+              renderAll();
+            }, () => {});
             fbRtdb.ref("robux_orders").on("value", (snap) => {
               const val = snap.val();
               state.robuxOrders = val ? Object.values(val).sort((a, b) => Number(b.at || 0) - Number(a.at || 0)) : [];
@@ -4958,6 +5540,7 @@ service cloud.firestore {
             if (typeof d.robuxRateAmount === "number") state.robuxRateAmount = d.robuxRateAmount;
             if (typeof d.robuxMin === "number") state.robuxMin = d.robuxMin;
             if (typeof d.robuxNote === "string") state.robuxNote = d.robuxNote;
+            if (Array.isArray(d.boostingPackages) && d.boostingPackages.length > 0) state.boostingPackages = d.boostingPackages;
             if (typeof d.statsMonthKey === "string") state.statsMonthKey = d.statsMonthKey;
             if (typeof d.statsResetAt === "number") state.statsResetAt = d.statsResetAt;
             saveState();
@@ -4993,6 +5576,7 @@ service cloud.firestore {
         robuxRateAmount: Number(state.robuxRateAmount || 75),
         robuxMin: Number(state.robuxMin || 75),
         robuxNote: state.robuxNote || "",
+        boostingPackages: state.boostingPackages || DEFAULT_BOOSTING_PACKAGES,
         statsMonthKey: state.statsMonthKey || null,
         statsResetAt: Number(state.statsResetAt || 0),
         updatedAt: Date.now()
