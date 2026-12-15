@@ -915,6 +915,7 @@
               <button data-admtab="voucher" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-card text-slate-300">Tạo Voucher</button>
               <button data-admtab="robux" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-card text-slate-300 inline-flex items-center gap-1.5"><span>Đơn & Giá Robux</span><span id="adm-tab-rbx-badge" class="hidden px-1.5 py-0.5 rounded-full bg-cyan-500 text-slate-950 text-[10px] font-black">0</span></button>
               <button data-admtab="boosting" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-card text-slate-300 inline-flex items-center gap-1.5"><span>Cày Thuê BF</span><span id="adm-tab-bst-badge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black">0</span></button>
+              <button data-admtab="gamepass" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-card text-slate-300 inline-flex items-center gap-1.5"><span>Gamepass & Perm</span><span id="adm-tab-gp-badge" class="hidden px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black">0</span></button>
               <button data-admtab="deposit" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-card text-slate-300 inline-flex items-center gap-1.5">
                 <span>Duyệt Nạp tiền</span>
                 <span id="adm-tab-dep-badge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black">0</span>
@@ -985,7 +986,11 @@
                 </label>
               </div>
               <input id="adm-flash-hours" type="number" step="0.5" min="0" placeholder="Thời gian Flash Sale (giờ, VD: 2 hoặc 24 — trống = không giới hạn)" class="w-full bg-void border border-rose-500/30 rounded-xl px-3 py-2 text-xs text-white" />
-              <div class="grid grid-cols-2 gap-2">
+              <label class="flex items-center gap-2 px-3 py-2 rounded-xl bg-void border border-amber-500/40 text-xs font-bold text-amber-300 cursor-pointer">
+                <input id="adm-unlimited" type="checkbox" class="accent-amber-400" />
+                <span>♾️ Hàng vô hạn (Gamepass / Perm Trái — không hết hàng, không cần TK/MK)</span>
+              </label>
+              <div id="adm-acc-creds-wrap" class="grid grid-cols-2 gap-2">
                 <input id="adm-acc-user" type="text" required placeholder="Tài khoản game" class="bg-void border border-emerald-700/60 rounded-xl px-3 py-2 text-sm text-white" />
                 <input id="adm-acc-pass" type="text" required placeholder="Mật khẩu game" class="bg-void border border-emerald-700/60 rounded-xl px-3 py-2 text-sm text-white" />
               </div>
@@ -1161,6 +1166,18 @@
               <h3 class="font-bold text-base text-white">Danh sách đơn Cày Thuê Blox Fruits</h3>
               <div id="adm-bst-orders-list" class="space-y-2.5 text-sm"></div>
             </div>
+          </div>
+
+
+          <!-- Admin Tab: Gamepass & Perm Fruits -->
+          <div id="adm-panel-gamepass" class="hidden bg-card border border-purple-800/50 rounded-2xl p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-purple-900/50 pb-3">
+              <div>
+                <h3 class="font-bold text-base text-white">Danh sách đơn Gamepass & Perm Trái</h3>
+                <p class="text-xs text-slate-400 mt-0.5">Để thêm/sửa mặt hàng & ảnh Gamepass hoặc Perm Trái, vào tab <strong class="text-fuchsia-300">Quản lý Acc & Ảnh</strong> (chọn danh mục <strong>Gamepass</strong> hoặc <strong>Perm Trái</strong>). Đổi ảnh bìa danh mục tại tab <strong class="text-cyan-300">Danh mục</strong>.</p>
+              </div>
+            </div>
+            <div id="adm-gp-orders-list" class="space-y-2.5 text-sm"></div>
           </div>
 
           <!-- Admin Tab: Deposit Approvals -->
@@ -1466,6 +1483,11 @@ service cloud.firestore {
           <span class="text-slate-400">Tổng thanh toán:</span>
           <strong id="cart-final-total" class="text-lg font-black text-amber-400">0đ</strong>
         </div>
+        <div id="cart-gift-box" class="hidden space-y-2 p-3 rounded-xl bg-amber-500/10 border border-amber-500/40">
+          <div class="text-xs font-bold text-amber-300">🎁 Thông tin nhận Gamepass / Perm Trái</div>
+          <input id="cart-roblox-user" type="text" placeholder="Tên tài khoản Roblox nhận Gift *" class="w-full bg-void border border-purple-800 rounded-lg px-3 py-2 text-xs text-white" />
+          <input id="cart-roblox-note" type="text" placeholder="Ghi chú (Sea đang đứng, giờ online...)" class="w-full bg-void border border-purple-800 rounded-lg px-3 py-2 text-xs text-white" />
+        </div>
         <button id="btn-checkout-wallet" class="w-full py-3 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white font-extrabold text-sm">Thanh toán bằng Số dư Ví</button>
       </div>
     </div>
@@ -1547,6 +1569,8 @@ service cloud.firestore {
 
     const DEFAULT_CATEGORIES = [
       { name: "Blox Fruits", color: "from-purple-600 to-indigo-600", img: IMG_MOBA },
+      { name: "Gamepass", color: "from-cyan-500 to-blue-600", img: IMG_MOBA },
+      { name: "Perm Trái", color: "from-amber-500 to-rose-600", img: IMG_ARENA },
       { name: "Liên Quân Mobile", color: "from-blue-600 to-cyan-600", img: IMG_MOBA },
       { name: "Free Fire", color: "from-rose-600 to-orange-600", img: IMG_FPS },
       { name: "Valorant", color: "from-red-600 to-pink-600", img: IMG_FPS },
@@ -1563,6 +1587,8 @@ service cloud.firestore {
       { id: "a6", code: "#GI06", game: "Genshin Impact", title: "AR 58 Asia • Raiden C2 + Trấn, Furina, Neuvillette", rank: "AR 58", price: 850000, anim: "kenburns", sold: false, img: IMG_ARENA, details: "Không liên kết bên thứ 3, đổi mail trực tiếp." },
       { id: "a7", code: "#LQ07", game: "Liên Quân Mobile", title: "Acc Giá Rẻ 60 Tướng • 40 Skin SS Hữu Hạn", rank: "Tinh Anh", price: 150000, anim: "kenburns", sold: false, img: IMG_MOBA, details: "Bảo hành trắng thông tin trọn đời." },
       { id: "a8", code: "#BF08", game: "Blox Fruits", title: "Acc Cày Sẵn Tộc V4 Full Gear + Dough Thức Tỉnh", rank: "Max Lv", price: 220000, anim: "float", sold: false, img: IMG_MOBA, details: "Đã mở khóa đầy đủ kỹ năng, giao dịch tự động." },
+      { id: "gp1", code: "#GP01", game: "Gamepass", title: "Gamepass 2x Money (Nhân đôi Beli)", rank: "Gift trực tiếp", price: 55000, anim: "float", sold: false, unlimited: true, img: IMG_MOBA, details: "Mua vô hạn không hết hàng. Nhập tên Roblox khi thanh toán để Admin Gift trực tiếp." },
+      { id: "perm1", code: "#PERM01", game: "Perm Trái", title: "Perm Kitsune (Trái Cáo 9 Đuôi Vĩnh Viễn)", rank: "Gift trực tiếp", price: 480000, anim: "kenburns", sold: false, unlimited: true, img: IMG_ARENA, details: "Mua vô hạn không hết hàng. Nhập tên Roblox khi thanh toán để Admin Gift trực tiếp." },
     ];
 
         const DEFAULT_BOOSTING_PACKAGES = [
@@ -1671,6 +1697,13 @@ service cloud.firestore {
           const parsed = JSON.parse(raw);
           Object.assign(state, parsed);
           state.isSpinning = false;
+          if (!Array.isArray(state.categories)) state.categories = [...DEFAULT_CATEGORIES];
+          ["Gamepass", "Perm Trái"].forEach(cn => {
+            if (!state.categories.some(c => c.name === cn)) {
+              const def = DEFAULT_CATEGORIES.find(c => c.name === cn);
+              if (def) state.categories.splice(1, 0, { ...def });
+            }
+          });
         }
       } catch (e) {}
     }
@@ -2162,7 +2195,7 @@ service cloud.firestore {
                 <img src="${safeImg(a.img)}" alt="${esc(a.title)}" class="w-full h-full object-cover ${animCls}" />
                 <div class="absolute inset-0 bg-gradient-to-t from-void via-transparent to-transparent"></div>
                 <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-black/75 text-fuchsia-300 text-xs font-black">${esc(a.code)}</span>
-                <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md text-[11px] font-bold ${a.sold ? "bg-slate-800 text-slate-300" : flashOn ? "bg-rose-600 text-white shadow-lg" : "bg-emerald-500/25 text-emerald-300 border border-emerald-500/40"}">${a.sold ? "ĐÃ BÁN" : flashOn ? "⚡ FLASH SALE" : "CÒN HÀNG"}</span>
+                <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md text-[11px] font-bold ${a.sold ? "bg-slate-800 text-slate-300" : flashOn ? "bg-rose-600 text-white shadow-lg" : "bg-emerald-500/25 text-emerald-300 border border-emerald-500/40"}">${a.sold ? "ĐÃ BÁN" : flashOn ? "⚡ FLASH SALE" : a.unlimited ? "♾️ VÔ HẠN" : "CÒN HÀNG"}</span>
                 ${flashOn && a.flashEndAt ? `<span class="flash-countdown absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/85 border border-rose-500/50 text-rose-300 font-mono text-[11px] font-black" data-end="${Number(a.flashEndAt)}">⏱ ${formatCountdown(a.flashEndAt)}</span>` : ""}
                 <span class="absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded-md bg-purple-900/80 text-purple-200 text-[11px] font-semibold">${esc(a.game)} • ${esc(a.rank)}</span>
               </div>
@@ -2522,6 +2555,23 @@ service cloud.firestore {
                 <div class="text-white font-semibold">${esc(o.boostingSummary || "")}</div>
                 <div class="text-slate-300">Acc Roblox: <strong class="select-all">${esc(o.robloxUser || "")}</strong></div>
                 ${admReply ? `<div class="text-emerald-300 font-semibold">💬 Admin: ${esc(admReply)}</div>` : ""}
+              </div>`;
+            })() : (o.type === "gamepass" || o.hasGamepass) ? (() => {
+              const liveGp = (state.robuxOrders || []).find(r => r.id === o.id);
+              const st = (liveGp && liveGp.status) || o.gamepassStatus || "pending";
+              const stBadge = st === "done"
+                ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">✅ Đã giao Gamepass/Perm</span>`
+                : st === "refunded"
+                  ? `<span class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 text-[11px] font-bold">↩️ Đã hoàn tiền</span>`
+                  : `<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[11px] font-bold">⏳ Chờ Admin tặng</span>`;
+              return `
+              <div class="p-2.5 rounded-lg bg-card border border-amber-500/40 text-xs space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-bold text-amber-300">🎁 Gamepass & Perm Trái</span>
+                  ${stBadge}
+                </div>
+                <div class="text-white font-semibold">${esc(o.gamepassSummary || "")}</div>
+                <div class="text-slate-300">Roblox: <strong class="select-all">${esc(o.robloxUser || "")}</strong> • ${esc(o.gamepassMethod || "Gift")}</div>
               </div>`;
             })() : o.type === "robux" ? (() => {
               const liveRbx = (state.robuxOrders || []).find(r => r.id === o.id);
@@ -2890,6 +2940,8 @@ service cloud.firestore {
         return a && !a.sold;
       });
       const items = state.cart.map(id => state.accounts.find(x => x.id === id)).filter(Boolean);
+      const giftBox = document.getElementById("cart-gift-box");
+      if (giftBox) giftBox.classList.toggle("hidden", !items.some(x => x.unlimited));
       const box = document.getElementById("cart-items");
       box.innerHTML = items.length === 0
         ? `<p class="text-center text-slate-400 text-xs py-10">Giỏ hàng trống.</p>`
@@ -2965,6 +3017,12 @@ service cloud.firestore {
       document.getElementById("btn-cancel-edit-acc").classList.add("hidden");
       document.getElementById("adm-acc-user").placeholder = "Tài khoản game";
       document.getElementById("adm-acc-pass").placeholder = "Mật khẩu game";
+      const unlChk = document.getElementById("adm-unlimited");
+      if (unlChk) unlChk.checked = false;
+      const credsWrap = document.getElementById("adm-acc-creds-wrap");
+      if (credsWrap) credsWrap.classList.remove("hidden");
+      document.getElementById("adm-acc-user").required = true;
+      document.getElementById("adm-acc-pass").required = true;
     }
 
     function startEditAcc(editId) {
@@ -2972,6 +3030,12 @@ service cloud.firestore {
       if (!a) return;
       state.editingAccId = a.id;
       document.getElementById("adm-game").value = a.game || "Blox Fruits";
+      const unlChk = document.getElementById("adm-unlimited");
+      if (unlChk) unlChk.checked = Boolean(a.unlimited);
+      const credsWrap = document.getElementById("adm-acc-creds-wrap");
+      if (credsWrap) credsWrap.classList.toggle("hidden", Boolean(a.unlimited));
+      document.getElementById("adm-acc-user").required = !a.unlimited;
+      document.getElementById("adm-acc-pass").required = !a.unlimited;
       document.getElementById("adm-code").value = a.code || "";
       document.getElementById("adm-rank").value = a.rank || "";
       document.getElementById("adm-title").value = a.title || "";
@@ -3077,7 +3141,7 @@ service cloud.firestore {
       document.querySelectorAll(".adm-tab-btn").forEach(b => {
         const t = b.getAttribute("data-admtab");
         const active = t === state.adminTab;
-        b.className = `adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold ${(t === "deposit" || t === "chat" || t === "robux" || t === "boosting") ? "inline-flex items-center gap-1.5 " : ""}${active ? "bg-fuchsia-600 text-white" : "bg-card text-slate-300"}`;
+        b.className = `adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold ${(t === "deposit" || t === "chat" || t === "robux" || t === "boosting" || t === "gamepass") ? "inline-flex items-center gap-1.5 " : ""}${active ? "bg-fuchsia-600 text-white" : "bg-card text-slate-300"}`;
         document.getElementById(`adm-panel-${t}`).classList.toggle("hidden", !active);
       });
 
@@ -3284,7 +3348,7 @@ service cloud.firestore {
       }));
 
       // Robux Config & Orders
-      const rbxPendingCount = (state.robuxOrders || []).filter(r => r.status === "pending").length;
+      const rbxPendingCount = (state.robuxOrders || []).filter(r => r.kind !== "gamepass" && r.status === "pending").length;
       const rbxBadge = document.getElementById("adm-tab-rbx-badge");
       if (rbxBadge) {
         rbxBadge.textContent = rbxPendingCount;
@@ -3301,7 +3365,7 @@ service cloud.firestore {
 
       const rbxBox = document.getElementById("adm-robux-orders-list");
       if (rbxBox) {
-        const rList = state.robuxOrders || [];
+        const rList = (state.robuxOrders || []).filter(r => r.kind !== "gamepass");
         rbxBox.innerHTML = rList.length === 0
           ? `<p class="text-xs text-slate-400">Chưa có đơn mua Robux nào.</p>`
           : rList.map(r => {
@@ -3357,6 +3421,79 @@ service cloud.firestore {
           const lu = state.users.find(u => u.username === rObj.username);
           if (lu) lu.balance = Number(lu.balance || 0) + Number(rObj.total || 0);
           addWalletLog(rObj.username, Number(rObj.total || 0), `Hoàn tiền đơn Robux ${rObj.code}`, `${rObj.robuxAmount} R$`);
+          saveState();
+          renderAll();
+          toast(`Đã hoàn ${fmt(rObj.total)} cho ${rObj.username}!`, "info");
+        }));
+      }
+
+
+      // Gamepass & Perm Config & Orders
+      const gpOrders = (state.robuxOrders || []).filter(r => r.kind === "gamepass");
+      const gpPendingCount = gpOrders.filter(r => r.status === "pending").length;
+      const gpBadge = document.getElementById("adm-tab-gp-badge");
+      if (gpBadge) {
+        gpBadge.textContent = gpPendingCount;
+        gpBadge.classList.toggle("hidden", gpPendingCount <= 0);
+      }
+
+      const gpOrdBox = document.getElementById("adm-gp-orders-list");
+      if (gpOrdBox) {
+        gpOrdBox.innerHTML = gpOrders.length === 0
+          ? `<p class="text-xs text-slate-400">Chưa có đơn Gamepass / Perm Trái nào.</p>`
+          : gpOrders.map(r => {
+            const stCls = r.status === "done"
+              ? "border-emerald-500/40"
+              : r.status === "refunded"
+                ? "border-rose-500/40"
+                : "border-amber-400/60";
+            const stText = r.status === "done"
+              ? `<span class="text-emerald-400 font-bold text-xs">✅ Đã giao</span>`
+              : r.status === "refunded"
+                ? `<span class="text-rose-400 font-bold text-xs">↩️ Đã hoàn tiền</span>`
+                : `<span class="text-amber-300 font-bold text-xs">⏳ Chờ giao</span>`;
+            return `
+            <div class="p-3 rounded-xl bg-void/70 border ${stCls} flex flex-wrap items-center justify-between gap-2">
+              <div class="space-y-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                  <strong class="text-fuchsia-300">${esc(r.code)}</strong>
+                  <span class="text-amber-400 font-bold">${fmt(r.total)}</span>
+                  ${stText}
+                </div>
+                <div class="text-xs text-white font-semibold">${esc(r.gamepassSummary || "")}</div>
+                <div class="text-xs text-slate-300">Khách: <strong>${esc(r.username)}</strong> • Roblox: <strong class="text-white select-all">${esc(r.robloxUser)}</strong></div>
+                <div class="text-[11px] text-slate-400">${esc(r.gamepassMethod || "Gift")}${r.gamepassNote ? ` • Note: ${esc(r.gamepassNote)}` : ""}</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${r.status === "pending" ? `
+                  <button type="button" class="adm-gp-done px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs font-bold" data-id="${esc(r.id)}">Đã giao</button>
+                  <button type="button" class="adm-gp-refund px-2.5 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-xs font-bold" data-id="${esc(r.id)}">Hoàn tiền</button>
+                ` : ""}
+              </div>
+            </div>`;
+          }).join("");
+        gpOrdBox.querySelectorAll(".adm-gp-done").forEach(b => b.addEventListener("click", async () => {
+          const rid = b.getAttribute("data-id");
+          const rObj = state.robuxOrders.find(x => x.id === rid);
+          if (!rObj) return;
+          rObj.status = "done";
+          if (fbRtdb) await fbRtdb.ref("robux_orders/" + rid + "/status").set("done").catch(() => {});
+          saveState();
+          renderAll();
+          toast(`Đã đánh dấu hoàn thành đơn ${rObj.code}!`, "success");
+        }));
+        gpOrdBox.querySelectorAll(".adm-gp-refund").forEach(b => b.addEventListener("click", async () => {
+          const rid = b.getAttribute("data-id");
+          const rObj = state.robuxOrders.find(x => x.id === rid);
+          if (!rObj || rObj.status !== "pending") return;
+          rObj.status = "refunded";
+          if (fbRtdb && rObj.uid) {
+            await fbRtdb.ref("users/" + rObj.uid + "/balance").transaction(cur => Number(cur || 0) + Number(rObj.total || 0)).catch(() => {});
+            await fbRtdb.ref("robux_orders/" + rid + "/status").set("refunded").catch(() => {});
+          }
+          const lu = state.users.find(u => u.username === rObj.username);
+          if (lu) lu.balance = Number(lu.balance || 0) + Number(rObj.total || 0);
+          addWalletLog(rObj.username, Number(rObj.total || 0), `Hoàn tiền Gamepass/Perm ${rObj.code}`, rObj.gamepassSummary || "");
           saveState();
           renderAll();
           toast(`Đã hoàn ${fmt(rObj.total)} cho ${rObj.username}!`, "info");
@@ -4598,12 +4735,26 @@ service cloud.firestore {
           if (btnCheckout.disabled) return;
           btnCheckout.disabled = true;
         }
+        const hasUnlimited = items.some(a => a.unlimited);
+        const rbxGiftUser = (document.getElementById("cart-roblox-user")?.value || "").trim();
+        const rbxGiftNote = (document.getElementById("cart-roblox-note")?.value || "").trim();
+        if (hasUnlimited && !rbxGiftUser) {
+          return toast("Vui lòng nhập Tên tài khoản Roblox nhận Gift!", "error");
+        }
+
         const orderItems = [];
         const boughtItems = [];
+        const unlimitedItems = [];
         const failedIds = new Set();
         const uid = (fbRtdb && firebase.auth().currentUser) ? firebase.auth().currentUser.uid : null;
         try {
           for (const a of items) {
+            if (a.unlimited) {
+              boughtItems.push(a);
+              unlimitedItems.push(a);
+              orderItems.push({ code: a.code, title: a.title, price: getEffectivePrice(a), accUser: "Gift Roblox: " + rbxGiftUser, accPass: rbxGiftNote || "Chờ Admin tặng" });
+              continue;
+            }
             if (a.sold || state.soldIds[a.id]) {
               failedIds.add(a.id);
               continue;
@@ -4649,14 +4800,43 @@ service cloud.firestore {
         } finally {
           if (btnCheckout) btnCheckout.disabled = false;
         }
+        const ordId = "ord-" + Date.now();
+        const ordCode = "#DH" + Math.floor(1000 + Math.random() * 9000);
+        const gpSummaryText = unlimitedItems.map(x => `${x.title} (${x.code})`).join(", ");
         const newOrder = {
-          id: "ord-" + Date.now(),
-          code: "#DH" + Math.floor(1000 + Math.random() * 9000),
+          id: ordId,
+          code: ordCode,
           username: u.username,
           items: orderItems,
           total,
+          hasGamepass: unlimitedItems.length > 0,
+          robloxUser: unlimitedItems.length > 0 ? rbxGiftUser : "",
+          gamepassSummary: gpSummaryText,
+          gamepassMethod: "Gift trực tiếp trong game",
+          gamepassStatus: unlimitedItems.length > 0 ? "pending" : "",
           voucherCode: state.appliedVoucher ? state.appliedVoucher.code : ""
         };
+        if (unlimitedItems.length > 0) {
+          const gpRecord = {
+            id: ordId,
+            code: ordCode,
+            kind: "gamepass",
+            uid: uid || "",
+            username: u.username,
+            robloxUser: rbxGiftUser,
+            gamepassSummary: gpSummaryText,
+            gamepassMethod: "Gift trực tiếp trong game",
+            gamepassNote: rbxGiftNote,
+            total,
+            status: "pending",
+            at: Date.now()
+          };
+          if (!Array.isArray(state.robuxOrders)) state.robuxOrders = [];
+          state.robuxOrders.unshift(gpRecord);
+          if (fbRtdb && uid) {
+            fbRtdb.ref("robux_orders/" + ordId).set(gpRecord).catch(() => {});
+          }
+        }
         if (total > 0) {
           addWalletLog(u.username, -total, `Mua ${orderItems.length} acc (${newOrder.code})`, orderItems.map(i => i.code).join(", "));
         }
@@ -4667,6 +4847,9 @@ service cloud.firestore {
         state.orders.unshift(newOrder);
         if (uid) {
           fbRtdb.ref("orders/" + uid + "/" + newOrder.id).set(newOrder).catch(() => {});
+          if (unlimitedItems.length > 0 && typeof window._syncCustomerOrderAndDepWatchers === "function") {
+            window._syncCustomerOrderAndDepWatchers();
+          }
         }
         if (state.appliedVoucher) {
           const appliedCode = state.appliedVoucher.code;
@@ -4792,6 +4975,7 @@ service cloud.firestore {
         const flashEndAt = (flashSale && flashHours > 0) ? (Date.now() + Math.round(flashHours * 3600000)) : 0;
         const anim = document.getElementById("adm-anim").value;
         const details = document.getElementById("adm-details").value.trim() || "Trắng thông tin 100%, hỗ trợ đổi mật khẩu ngay.";
+        const unlimited = Boolean(document.getElementById("adm-unlimited")?.checked);
         const accUser = document.getElementById("adm-acc-user").value.trim();
         const accPass = document.getElementById("adm-acc-pass").value.trim();
 
@@ -4818,6 +5002,7 @@ service cloud.firestore {
             flashSale,
             flashEndAt,
             anim,
+            unlimited,
             details,
             img: pendingAccImgData || existing.img || fallbackImg,
             extraImgs: pendingExtraImgs.slice()
@@ -4834,7 +5019,7 @@ service cloud.firestore {
           return;
         }
 
-        if (!accUser || !accPass) return toast("Vui lòng nhập Tài khoản và Mật khẩu game!", "error");
+        if (!unlimited && (!accUser || !accPass)) return toast("Vui lòng nhập Tài khoản và Mật khẩu game!", "error");
 
         const newAcc = {
           id: "acc-" + Date.now(),
@@ -4847,9 +5032,10 @@ service cloud.firestore {
           flashSale,
           flashEndAt,
           anim,
+          unlimited,
           details,
-          accUser,
-          accPass,
+          accUser: unlimited ? "Gift trực tiếp" : accUser,
+          accPass: unlimited ? "Không cần MK" : accPass,
           sold: false,
           img: pendingAccImgData || fallbackImg,
           extraImgs: pendingExtraImgs.slice()
@@ -5286,6 +5472,26 @@ service cloud.firestore {
         toast("Đã lưu cấu hình tỷ giá Robux và đồng bộ!", "success");
       });
 
+
+      // Auto-toggle unlimited stock when selecting Gamepass / Perm Trái
+      const syncAdmUnlimitedUI = () => {
+        const unl = Boolean(document.getElementById("adm-unlimited")?.checked);
+        document.getElementById("adm-acc-creds-wrap")?.classList.toggle("hidden", unl);
+        const uIn = document.getElementById("adm-acc-user");
+        const pIn = document.getElementById("adm-acc-pass");
+        if (uIn) uIn.required = !unl;
+        if (pIn) pIn.required = !unl;
+      };
+      document.getElementById("adm-unlimited")?.addEventListener("change", syncAdmUnlimitedUI);
+      document.getElementById("adm-game")?.addEventListener("change", e => {
+        const v = e.target.value;
+        const unlChk = document.getElementById("adm-unlimited");
+        if (unlChk && !state.editingAccId) {
+          unlChk.checked = (v === "Gamepass" || v === "Perm Trái");
+          syncAdmUnlimitedUI();
+        }
+      });
+
       // Boosting Customer & Admin Events
       ["bst-mastery-input", "bst-beli-input", "bst-bounty-input", "bst-frag-input"].forEach(id => {
         document.getElementById(id)?.addEventListener("input", e => {
@@ -5535,6 +5741,19 @@ service cloud.firestore {
                     saveState();
                     renderAll();
                   }, () => {});
+                } else if (o.type === "gamepass" || o.hasGamepass) {
+                  watchedOrderIds.add(o.id);
+                  fbRtdb.ref("robux_orders/" + o.id).on("value", gSnap => {
+                    const gVal = gSnap.val();
+                    if (!gVal) return;
+                    if (!Array.isArray(state.robuxOrders)) state.robuxOrders = [];
+                    const idx = state.robuxOrders.findIndex(x => x.id === o.id);
+                    if (idx !== -1) state.robuxOrders[idx] = gVal;
+                    else state.robuxOrders.unshift(gVal);
+                    o.gamepassStatus = gVal.status || o.gamepassStatus;
+                    saveState();
+                    renderAll();
+                  }, () => {});
                 } else if (o.type === "robux") {
                   watchedOrderIds.add(o.id);
                   fbRtdb.ref("robux_orders/" + o.id).on("value", rSnap => {
@@ -5621,7 +5840,7 @@ service cloud.firestore {
           state.soldIds = snap.val() || {};
           state.accounts = state.accounts.map(a => ({
             ...a,
-            sold: Boolean(a.sold || state.soldIds[a.id])
+            sold: a.unlimited ? false : Boolean(a.sold || state.soldIds[a.id])
           }));
           saveState();
           renderAll();
@@ -5648,6 +5867,12 @@ service cloud.firestore {
             if (typeof d.robuxMin === "number") state.robuxMin = d.robuxMin;
             if (typeof d.robuxNote === "string") state.robuxNote = d.robuxNote;
             if (Array.isArray(d.boostingPackages) && d.boostingPackages.length > 0) state.boostingPackages = d.boostingPackages;
+            ["Gamepass", "Perm Trái"].forEach(cn => {
+              if (!state.categories.some(c => c.name === cn)) {
+                const def = DEFAULT_CATEGORIES.find(c => c.name === cn);
+                if (def) state.categories.splice(1, 0, { ...def });
+              }
+            });
             if (typeof d.statsMonthKey === "string") state.statsMonthKey = d.statsMonthKey;
             if (typeof d.statsResetAt === "number") state.statsResetAt = d.statsResetAt;
             saveState();
