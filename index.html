@@ -1684,14 +1684,17 @@ service cloud.firestore {
       if (!uid || String(uid).startsWith("local")) return;
       const prevSyncedBal = u.lastFbBalance;
       const nextBal = Number(u.balance || 0);
-      const payload = {
-        balance: nextBal,
-        freeSpins: Number(u.freeSpins || 0)
-      };
-      if (Array.isArray(u.wonVouchers)) payload.wonVouchers = u.wonVouchers;
+      const nextSpins = Number(u.freeSpins || 0);
       u.lastFbBalance = nextBal;
       try {
-        await fbRtdb.ref("users/" + uid).update(payload);
+        const tasks = [
+          fbRtdb.ref("users/" + uid + "/balance").set(nextBal),
+          fbRtdb.ref("users/" + uid + "/freeSpins").set(nextSpins)
+        ];
+        if (Array.isArray(u.wonVouchers)) {
+          tasks.push(fbRtdb.ref("users/" + uid + "/wonVouchers").set(u.wonVouchers));
+        }
+        await Promise.all(tasks);
       } catch (err) {
         u.lastFbBalance = prevSyncedBal;
         console.warn("Sync balance to Firebase:", err);
