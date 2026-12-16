@@ -1698,12 +1698,6 @@ service cloud.firestore {
           Object.assign(state, parsed);
           state.isSpinning = false;
           if (!Array.isArray(state.categories)) state.categories = [...DEFAULT_CATEGORIES];
-          ["Gamepass", "Perm Trái"].forEach(cn => {
-            if (!state.categories.some(c => c.name === cn)) {
-              const def = DEFAULT_CATEGORIES.find(c => c.name === cn);
-              if (def) state.categories.splice(1, 0, { ...def });
-            }
-          });
         }
       } catch (e) {}
     }
@@ -5873,12 +5867,6 @@ service cloud.firestore {
             if (typeof d.robuxMin === "number") state.robuxMin = d.robuxMin;
             if (typeof d.robuxNote === "string") state.robuxNote = d.robuxNote;
             if (Array.isArray(d.boostingPackages) && d.boostingPackages.length > 0) state.boostingPackages = d.boostingPackages;
-            ["Gamepass", "Perm Trái"].forEach(cn => {
-              if (!state.categories.some(c => c.name === cn)) {
-                const def = DEFAULT_CATEGORIES.find(c => c.name === cn);
-                if (def) state.categories.splice(1, 0, { ...def });
-              }
-            });
             if (typeof d.statsMonthKey === "string") state.statsMonthKey = d.statsMonthKey;
             if (typeof d.statsResetAt === "number") state.statsResetAt = d.statsResetAt;
             saveState();
