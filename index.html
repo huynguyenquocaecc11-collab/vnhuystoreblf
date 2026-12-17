@@ -1011,9 +1011,19 @@
               </div>
             </form>
 
-            <div class="lg:col-span-2 bg-card border border-purple-800/50 rounded-2xl p-5 overflow-x-auto">
-              <h3 id="adm-acc-list-title" class="font-bold text-base text-white mb-3">Danh sách Acc hiện tại (Chưa bán)</h3>
-              <div id="adm-acc-list" class="space-y-2.5 text-sm"></div>
+            <div class="lg:col-span-2 space-y-5">
+              <div class="bg-card border border-purple-800/50 rounded-2xl p-5 overflow-x-auto">
+                <h3 id="adm-acc-list-title" class="font-bold text-base text-white mb-3">Danh sách Acc hiện tại (Chưa bán)</h3>
+                <div id="adm-acc-list" class="space-y-2.5 text-sm"></div>
+              </div>
+
+              <div class="bg-card border border-amber-500/40 rounded-2xl p-5 overflow-x-auto">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <h3 id="adm-sold-acc-title" class="font-bold text-base text-amber-300">Acc đã bán (Chỉ Admin xem)</h3>
+                  <span class="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-[10px] font-bold text-amber-300">Riêng tư Admin</span>
+                </div>
+                <div id="adm-sold-acc-list" class="space-y-2.5 text-sm"></div>
+              </div>
             </div>
           </div>
 
@@ -3311,6 +3321,63 @@ service cloud.firestore {
         toast("Đã xóa acc và đồng bộ lên Cloud", "info");
       }));
 
+      // Sold accounts list (separate Admin-only section showing buyer)
+      const soldBox = document.getElementById("adm-sold-acc-list");
+      const soldTitleEl = document.getElementById("adm-sold-acc-title");
+      const soldAdminAccs = (state.accounts || []).filter(a => !a.unlimited && (a.sold || (state.soldIds && state.soldIds[a.id])));
+      if (soldTitleEl) soldTitleEl.textContent = `Acc đã bán (${soldAdminAccs.length} • Chỉ Admin xem)`;
+      if (soldBox) {
+        const getSoldMeta = (a) => {
+          const rec = state.soldIds && state.soldIds[a.id];
+          let buyer = "";
+          let at = 0;
+          if (rec && typeof rec === "object") {
+            buyer = rec.buyer || "";
+            at = Number(rec.at || 0);
+            if (!buyer && rec.uid && Array.isArray(state.users)) {
+              const foundU = state.users.find(u => u.uid === rec.uid || u.id === rec.uid);
+              if (foundU) buyer = foundU.username || foundU.email || "";
+            }
+          }
+          if (!buyer && a.soldBy) buyer = a.soldBy;
+          if (!at && a.soldAt) at = Number(a.soldAt || 0);
+          return { buyer: buyer || "Chưa rõ người mua", at };
+        };
+        const sortedSold = [...soldAdminAccs].sort((x, y) => getSoldMeta(y).at - getSoldMeta(x).at);
+        soldBox.innerHTML = sortedSold.length === 0
+          ? `<p class="text-xs text-slate-400">Chưa có acc nào đã bán.</p>`
+          : sortedSold.map(a => {
+              const meta = getSoldMeta(a);
+              const timeStr = meta.at ? new Date(meta.at).toLocaleString("vi-VN") : "";
+              return `
+              <div class="p-3 rounded-xl bg-void/70 border border-amber-500/30 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-3 min-w-0">
+                  <img src="${safeImg(a.img)}" class="w-12 h-9 rounded-lg object-cover shrink-0 opacity-80" />
+                  <div class="min-w-0">
+                    <div class="font-bold text-xs text-amber-300">${esc(a.code)} • ${esc(a.game)} • <span class="text-rose-300">Đã bán</span></div>
+                    <div class="text-xs text-white truncate">${esc(a.title)}</div>
+                    <div class="text-[11px] text-emerald-300 font-semibold truncate">Đã bán - Người mua: ${esc(meta.buyer)}${timeStr ? ` <span class="text-slate-400 font-normal">(${esc(timeStr)})</span>` : ""}</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="text-xs font-bold text-slate-300 mr-1">${fmt(getEffectivePrice(a))}</span>
+                  <button class="adm-del-sold-acc px-2 py-1 rounded bg-rose-500/20 text-rose-300 text-xs font-bold" data-id="${esc(a.id)}">Xóa</button>
+                </div>
+              </div>`;
+            }).join("");
+        soldBox.querySelectorAll(".adm-del-sold-acc").forEach(b => b.addEventListener("click", () => {
+          const delId = b.getAttribute("data-id");
+          state.accounts = state.accounts.filter(x => x.id !== delId);
+          if (fbRtdb && firebase.auth().currentUser && firebase.auth().currentUser.email === "huynguyenquocaecc11@gmail.com") {
+            fbRtdb.ref("acc_secrets/" + delId).remove().catch(() => {});
+          }
+          saveState();
+          pushPublicStateToFirebase(false);
+          renderAll();
+          toast("Đã xóa khỏi mục acc đã bán!", "info");
+        }));
+      }
+
       // Vouchers
       const vBox = document.getElementById("adm-voucher-list");
       vBox.innerHTML = state.vouchers.map(v => {
@@ -4778,7 +4845,9 @@ service cloud.firestore {
               }
             }
             a.sold = true;
-            state.soldIds[a.id] = true;
+            a.soldBy = u.username;
+            a.soldAt = Date.now();
+            state.soldIds[a.id] = { uid: uid || "", buyer: u.username, at: a.soldAt };
             boughtItems.push(a);
             orderItems.push({ code: a.code, title: a.title, price: a.price, accUser: sec.accUser, accPass: sec.accPass });
           }
