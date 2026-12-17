@@ -904,6 +904,7 @@
             <input id="adm-pass" type="password" placeholder="Mật khẩu Admin" required class="w-full bg-void border border-purple-800 rounded-xl px-3.5 py-2.5 text-sm text-white" />
             <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm">Đăng nhập Firebase Admin</button>
           </form>
+          <button id="btn-back-to-closed" type="button" class="hidden w-full py-2 rounded-xl bg-void border border-rose-500/40 hover:border-rose-400 text-rose-300 text-xs font-bold">← Quay lại thông báo đóng cửa</button>
         </div>
 
         <div id="admin-dashboard" class="hidden space-y-5">
@@ -2041,6 +2042,9 @@ service cloud.firestore {
     }
 
     function switchView(v) {
+      if (v !== "admin" && !isAdminSession()) {
+        state.adminBypassClosedView = false;
+      }
       state.view = v;
       ["home", "shop", "robux", "boosting", "wheel", "deposit", "history", "admin"].forEach(id => {
         document.getElementById(`view-${id}`).classList.toggle("hidden", id !== v);
@@ -2074,9 +2078,16 @@ service cloud.firestore {
       const isAdm = isAdminSession();
 
       if (overlay) {
-        const shouldBlock = isClosed && !isAdm && !state.adminBypassClosedView;
+        const allowAdminLockScreen = Boolean(state.adminBypassClosedView && state.view === "admin");
+        const shouldBlock = isClosed && !isAdm && !allowAdminLockScreen;
         overlay.classList.toggle("hidden", !shouldBlock);
         document.body.classList.toggle("overflow-hidden", shouldBlock);
+        if (shouldBlock) {
+          ["cart-modal", "fav-modal", "faq-modal", "chat-modal", "detail-modal", "popup-notice-modal"].forEach(mid => {
+            const mel = document.getElementById(mid);
+            if (mel) mel.classList.add("hidden");
+          });
+        }
         if (shouldBlock) {
           const reasonEl = document.getElementById("closed-reason-text");
           if (reasonEl) reasonEl.textContent = state.shopCloseReason || "Shop đang tạm đóng cửa để bảo trì. Vui lòng quay lại sau!";
@@ -2094,6 +2105,10 @@ service cloud.firestore {
       }
       if (banner) {
         banner.classList.toggle("hidden", !(isClosed && isAdm));
+      }
+      const btnBackClosed = document.getElementById("btn-back-to-closed");
+      if (btnBackClosed) {
+        btnBackClosed.classList.toggle("hidden", !(isClosed && !isAdm && state.view === "admin"));
       }
     }
 
@@ -5496,6 +5511,13 @@ service cloud.firestore {
           state.adminBypassClosedView = true;
           switchView("admin");
           toast("Vui lòng đăng nhập tài khoản Admin để quản lý/mở lại shop.", "info");
+        });
+      }
+      const btnBackToClosed = document.getElementById("btn-back-to-closed");
+      if (btnBackToClosed) {
+        btnBackToClosed.addEventListener("click", () => {
+          state.adminBypassClosedView = false;
+          renderAll();
         });
       }
 
