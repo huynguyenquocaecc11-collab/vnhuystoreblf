@@ -1791,8 +1791,22 @@ service cloud.firestore {
           Object.assign(state, parsed);
           state.isSpinning = false;
           if (!Array.isArray(state.categories)) state.categories = [...DEFAULT_CATEGORIES];
+          if (Array.isArray(state.accounts)) state.accounts = dedupeAccountsById(state.accounts);
         }
       } catch (e) {}
+    }
+
+    function dedupeAccountsById(list) {
+      if (!Array.isArray(list)) return [];
+      const seen = new Set();
+      const out = [];
+      for (const a of list) {
+        if (!a || !a.id) continue;
+        if (seen.has(a.id)) continue;
+        seen.add(a.id);
+        out.push(a);
+      }
+      return out;
     }
 
     function saveState() {
@@ -5193,9 +5207,13 @@ service cloud.firestore {
         e.target.value = "";
       });
 
-      // Admin Add / Edit Account Submit
+      // Admin Add / Edit Account Submit (with double-submit & duplicate protection)
+      let _accSubmitting = false;
+      let _lastAddedAccSig = "";
+      let _lastAddedAccAt = 0;
       document.getElementById("adm-add-acc-form").addEventListener("submit", e => {
         e.preventDefault();
+        if (_accSubmitting) return;
         const code = document.getElementById("adm-code").value.trim() || ("#ACC" + Math.floor(10 + Math.random() * 89));
         const game = document.getElementById("adm-game").value;
         const rank = document.getElementById("adm-rank").value.trim() || "VIP";
@@ -5254,8 +5272,30 @@ service cloud.firestore {
 
         if (!unlimited && (!accUser || !accPass)) return toast("Vui lòng nhập Tài khoản và Mật khẩu game!", "error");
 
+        const finalCode = code.startsWith("#") ? code : "#" + code;
+        const nowTs = Date.now();
+        const addSig = `${game}|${finalCode.toLowerCase()}|${title.toLowerCase()}|${price}|${accUser.toLowerCase()}`;
+        const dupRecent = (state.accounts || []).some(x => {
+          if (!x || x.sold) return false;
+          const xTs = Number(String(x.id || "").replace(/^acc-/, "")) || 0;
+          const isSameMeta = String(x.game || "") === game && String(x.title || "").trim().toLowerCase() === title.toLowerCase() && Number(x.price || 0) === price && String(x.code || "").trim().toLowerCase() === finalCode.toLowerCase();
+          return isSameMeta && xTs > 0 && (nowTs - xTs) < 60000;
+        });
+        if ((_lastAddedAccSig === addSig && (nowTs - _lastAddedAccAt) < 60000) || dupRecent) {
+          return toast("Acc này vừa được đăng rồi, đã chặn đăng trùng!", "info");
+        }
+        _accSubmitting = true;
+        _lastAddedAccSig = addSig;
+        _lastAddedAccAt = nowTs;
+        const submitBtn = document.getElementById("adm-acc-submit-btn");
+        if (submitBtn) submitBtn.disabled = true;
+        setTimeout(() => {
+          _accSubmitting = false;
+          if (submitBtn) submitBtn.disabled = false;
+        }, 1200);
+
         const newAcc = {
-          id: "acc-" + Date.now(),
+          id: "acc-" + nowTs,
           code: code.startsWith("#") ? code : "#" + code,
           game,
           rank,
@@ -5275,7 +5315,7 @@ service cloud.firestore {
         };
         if (!Array.isArray(state.accounts)) state.accounts = [];
         const { accUser: secUser, accPass: secPass, ...publicAcc } = newAcc;
-        state.accounts.unshift(publicAcc);
+        state.accounts = dedupeAccountsById([publicAcc, ...state.accounts]);
         saveState();
         resetAdmAccForm();
         renderAll();
@@ -5546,7 +5586,7 @@ service cloud.firestore {
           spinCost: state.spinCost,
           cardRate: state.cardRate,
           wheelNote: state.wheelNote,
-          accounts: state.accounts,
+          accounts: dedupeAccountsById(state.accounts),
           vouchers: state.vouchers,
           noticeBar: state.noticeBar,
           popupNotice: state.popupNotice,
@@ -6132,10 +6172,10 @@ service cloud.firestore {
             if (typeof d.spinCost === "number") state.spinCost = d.spinCost;
             if (typeof d.cardRate === "number") state.cardRate = d.cardRate;
             if (typeof d.wheelNote === "string") state.wheelNote = d.wheelNote;
-            state.accounts = (Array.isArray(d.accounts) ? d.accounts : []).map(a => ({
+            state.accounts = dedupeAccountsById((Array.isArray(d.accounts) ? d.accounts : []).map(a => ({
               ...a,
-              sold: Boolean(a.sold || (state.soldIds && state.soldIds[a.id]))
-            }));
+              sold: a.unlimited ? false : Boolean(a.sold || (state.soldIds && state.soldIds[a.id]))
+            })));
             state.vouchers = Array.isArray(d.vouchers) ? d.vouchers : [];
             if (typeof d.noticeBar === "string") state.noticeBar = d.noticeBar;
             if (typeof d.popupNotice === "string") state.popupNotice = d.popupNotice;
