@@ -6217,7 +6217,11 @@ service cloud.firestore {
             })));
             state.vouchers = Array.isArray(d.vouchers) ? d.vouchers : [];
             if (typeof d.noticeBar === "string") state.noticeBar = d.noticeBar;
-            if (typeof d.popupNotice === "string") state.popupNotice = d.popupNotice;
+            if (typeof d.popupNotice === "string") {
+              state.popupNotice = d.popupNotice;
+              const popupBodyEl = document.getElementById("popup-notice-body");
+              if (popupBodyEl) popupBodyEl.textContent = state.popupNotice;
+            }
             if (typeof d.faqText === "string") state.faqText = d.faqText;
             if (typeof d.shopClosed === "boolean") state.shopClosed = d.shopClosed;
             if (typeof d.shopCloseReason === "string") state.shopCloseReason = d.shopCloseReason;
