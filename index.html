@@ -2131,6 +2131,11 @@ service cloud.firestore {
       }
     }
 
+    function isAccSold(a) {
+      if (!a || a.unlimited) return false;
+      return Boolean(a.sold || (state.soldIds && state.soldIds[a.id]));
+    }
+
     function renderAll() {
       applyShopClosedGate();
       // Notice bar & dashboard
@@ -2138,7 +2143,7 @@ service cloud.firestore {
       const popupBodyLive = document.getElementById("popup-notice-body");
       if (popupBodyLive) popupBodyLive.textContent = state.popupNotice;
       document.getElementById("dash-admin-note").textContent = state.noticeBar;
-      document.getElementById("dash-acc-count").textContent = state.accounts.filter(a => !a.sold).length;
+      document.getElementById("dash-acc-count").textContent = state.accounts.filter(a => !isAccSold(a)).length;
       document.getElementById("dash-voucher-count").textContent = state.vouchers.length;
       document.getElementById("cart-badge").textContent = state.cart.length;
       const validFavIds = Array.isArray(state.favorites)
@@ -2266,7 +2271,7 @@ service cloud.firestore {
       el.innerHTML = state.categories.map(c => `
         <button data-cat="${esc(c.name)}" class="sb-cat-btn w-full text-left px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-purple-900/40 hover:text-white transition flex items-center justify-between">
           <span>${esc(c.name)}</span>
-          <span class="text-[10px] text-purple-400">${state.accounts.filter(a => a.game === c.name && !a.sold).length}</span>
+          <span class="text-[10px] text-purple-400">${state.accounts.filter(a => a.game === c.name && !isAccSold(a)).length}</span>
         </button>
       `).join("");
       el.querySelectorAll(".sb-cat-btn").forEach(b => {
@@ -2281,7 +2286,7 @@ service cloud.firestore {
     function renderHomeCategories() {
       const box = document.getElementById("home-category-cards");
       box.innerHTML = state.categories.map(c => {
-        const count = state.accounts.filter(a => a.game === c.name && !a.sold).length;
+        const count = state.accounts.filter(a => a.game === c.name && !isAccSold(a)).length;
         return `
           <button data-cat="${esc(c.name)}" class="home-cat-card group relative rounded-2xl overflow-hidden border border-purple-800/50 bg-card text-left card-lift">
             <div class="aspect-[4/3] overflow-hidden relative">
@@ -3341,7 +3346,7 @@ service cloud.firestore {
         .filter(d => d.revoked && (!_resetAt || Number(d.revokedAtMs || 0) >= _resetAt))
         .reduce((s, d) => s + Number(d.amount || 0), 0);
       const pendingDep = state.deposits.filter(d => !d.approved && !d.rejected && !d.revoked).length;
-      const soldAccs = state.accounts.filter(a => a.sold);
+      const soldAccs = state.accounts.filter(a => isAccSold(a));
       const soldRev = soldAccs.reduce((s, a) => s + Number(a.price || 0), 0);
       const elStatDep = document.getElementById("stat-total-dep");
       const elStatRev = document.getElementById("stat-total-revoked");
