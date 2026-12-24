@@ -787,6 +787,11 @@
                   </div>
                 </div>
 
+                <label class="flex items-start gap-2.5 p-3 rounded-xl bg-void/70 border border-purple-900/60 cursor-pointer text-xs text-purple-100 leading-relaxed">
+                  <input id="dep-confirm-ck" type="checkbox" class="mt-0.5 w-4 h-4 accent-emerald-500 rounded shrink-0" />
+                  <span>Tôi xác nhận đã chuyển khoản đúng số tiền &amp; nội dung ở trên. <span class="text-rose-300 font-semibold">(Cố tình spam đơn ảo có thể bị khóa tài khoản.)</span></span>
+                </label>
+
                 <button type="submit" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition">
                   Tôi đã chuyển khoản — Gửi yêu cầu duyệt
                 </button>
@@ -4632,6 +4637,34 @@ service cloud.firestore {
 
       document.getElementById("card-amount").addEventListener("change", renderDepositInfo);
 
+      const DEP_COOLDOWN_MS = 10000;
+      const DEP_MAX_PENDING = 2;
+      let _lastDepSubmitTs = Number(localStorage.getItem("huygameshop_last_dep_ts") || 0);
+      const checkDepositAntiSpam = (u) => {
+        const uid = u.uid || (firebase.auth().currentUser ? firebase.auth().currentUser.uid : "local");
+        const now = Date.now();
+        const elapsed = now - _lastDepSubmitTs;
+        if (_lastDepSubmitTs > 0 && elapsed < DEP_COOLDOWN_MS) {
+          const waitSec = Math.ceil((DEP_COOLDOWN_MS - elapsed) / 1000);
+          toast(`Vui lòng đợi ${waitSec} giây trước khi gửi đơn nạp tiếp!`, "error");
+          return false;
+        }
+        const pendingCount = (state.deposits || []).filter(d => {
+          if (!d || d.approved || d.rejected) return false;
+          if (uid && uid !== "local" && d.uid) return d.uid === uid;
+          return d.username === u.username;
+        }).length;
+        if (pendingCount >= DEP_MAX_PENDING) {
+          toast(`Bạn đang có ${pendingCount} đơn nạp chờ duyệt. Vui lòng chờ Admin xử lý xong trước khi gửi thêm!`, "error");
+          return false;
+        }
+        return true;
+      };
+      const markDepositSubmitted = () => {
+        _lastDepSubmitTs = Date.now();
+        try { localStorage.setItem("huygameshop_last_dep_ts", String(_lastDepSubmitTs)); } catch (e) {}
+      };
+
       document.getElementById("card-deposit-form").addEventListener("submit", e => {
         e.preventDefault();
         const u = getActiveUser();
@@ -4644,6 +4677,22 @@ service cloud.firestore {
         const cardSeri = document.getElementById("card-seri").value.trim();
         const cardPin = document.getElementById("card-pin").value.trim();
         if (!cardSeri || !cardPin) return toast("Vui lòng nhập đầy đủ Số Seri và Mã thẻ!", "error");
+        if (!checkDepositAntiSpam(u)) return;
+        const normSeri = cardSeri.replace(/[\s-]/g, "");
+        const normPin = cardPin.replace(/[\s-]/g, "");
+        const isZing = cardType === "Zing";
+        const seriOk = isZing ? /^[a-zA-Z0-9]{9,16}$/.test(normSeri) : /^\d{9,16}$/.test(normSeri);
+        const pinOk = isZing ? /^[a-zA-Z0-9]{9,16}$/.test(normPin) : /^\d{10,16}$/.test(normPin);
+        if (!seriOk || !pinOk) {
+          return toast(isZing
+            ? "Số Seri / Mã thẻ Zing phải gồm 9–16 ký tự chữ hoặc số!"
+            : `Số Seri / Mã thẻ ${cardType} không hợp lệ (chỉ nhập số, Seri 9–16 số, Mã thẻ 10–16 số)!`, "error");
+        }
+        const dupCard = (state.deposits || []).some(d => d && d.method === "card" && !d.rejected && (
+          String(d.cardSeri || "").replace(/[\s-]/g, "").toLowerCase() === normSeri.toLowerCase() ||
+          String(d.cardPin || "").replace(/[\s-]/g, "").toLowerCase() === normPin.toLowerCase()
+        ));
+        if (dupCard) return toast("Số Seri hoặc Mã thẻ này đã được gửi trước đó!", "error");
 
         const rate = Number(state.cardRate || 80);
         const receiveAmount = Math.round(cardAmount * rate / 100);
@@ -4662,6 +4711,7 @@ service cloud.firestore {
           rejected: false,
           time: new Date().toLocaleString("vi-VN")
         };
+        markDepositSubmitted();
         state.deposits.unshift(depObj);
         if (fbRtdb && firebase.auth().currentUser) {
           fbRtdb.ref("deposits/" + depObj.id).set(depObj).catch(err => console.warn("RTDB card dep:", err));
@@ -4692,6 +4742,9 @@ service cloud.firestore {
         }
         const amount = Number(document.getElementById("dep-amount").value);
         if (!amount || isNaN(amount) || amount < 1000) return toast("Số tiền nạp tối thiểu từ 1.000đ trở lên!", "error");
+        const ckConfirmed = document.getElementById("dep-confirm-ck");
+        if (ckConfirmed && !ckConfirmed.checked) return toast("Vui lòng tick xác nhận đã chuyển khoản trước khi gửi yêu cầu!", "error");
+        if (!checkDepositAntiSpam(u)) return;
         const note = document.getElementById("dep-auto-note").textContent;
         const depObj = {
           id: "dep-" + Date.now(),
@@ -4702,6 +4755,8 @@ service cloud.firestore {
           approved: false,
           time: new Date().toLocaleString("vi-VN")
         };
+        markDepositSubmitted();
+        if (ckConfirmed) ckConfirmed.checked = false;
         state.deposits.unshift(depObj);
         if (fbRtdb && firebase.auth().currentUser) {
           fbRtdb.ref("deposits/" + depObj.id).set(depObj).catch(err => console.warn("RTDB deposit:", err));
