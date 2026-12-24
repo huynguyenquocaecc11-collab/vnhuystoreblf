@@ -756,6 +756,8 @@
             </div>
           </div>
 
+          <div id="dep-pending-lock-banner" class="hidden p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-xs text-amber-200 font-semibold leading-relaxed"></div>
+
           <div id="dep-panel-bank" class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
             <!-- Exact User Techcombank QR Image -->
             <div class="bg-white rounded-2xl p-3 text-center shadow-xl">
@@ -787,12 +789,7 @@
                   </div>
                 </div>
 
-                <label class="flex items-start gap-2.5 p-3 rounded-xl bg-void/70 border border-purple-900/60 cursor-pointer text-xs text-purple-100 leading-relaxed">
-                  <input id="dep-confirm-ck" type="checkbox" class="mt-0.5 w-4 h-4 accent-emerald-500 rounded shrink-0" />
-                  <span>Tôi xác nhận đã chuyển khoản đúng số tiền &amp; nội dung ở trên. <span class="text-rose-300 font-semibold">(Cố tình spam đơn ảo có thể bị khóa tài khoản.)</span></span>
-                </label>
-
-                <button type="submit" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition">
+                <button id="btn-submit-bank-dep" type="submit" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 disabled:cursor-not-allowed text-slate-950 font-extrabold text-sm transition">
                   Tôi đã chuyển khoản — Gửi yêu cầu duyệt
                 </button>
               </form>
@@ -840,7 +837,7 @@
                 <strong id="card-receive-preview" class="text-base font-black text-amber-400">40.000đ</strong>
               </div>
               <p class="text-[11px] text-slate-400">* Lưu ý: Chọn đúng mệnh giá thẻ. Chọn sai mệnh giá hoặc nhập sai seri/mã thẻ có thể bị mất thẻ hoặc không được duyệt.</p>
-              <button type="submit" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition">
+              <button id="btn-submit-card-dep" type="submit" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 disabled:cursor-not-allowed text-slate-950 font-extrabold text-sm transition">
                 Gửi Thẻ Cào Để Duyệt
               </button>
             </form>
@@ -2131,19 +2128,12 @@ service cloud.firestore {
       }
     }
 
-    function isAccSold(a) {
-      if (!a || a.unlimited) return false;
-      return Boolean(a.sold || (state.soldIds && state.soldIds[a.id]));
-    }
-
     function renderAll() {
       applyShopClosedGate();
       // Notice bar & dashboard
       document.getElementById("notice-bar-text").textContent = state.noticeBar;
-      const popupBodyLive = document.getElementById("popup-notice-body");
-      if (popupBodyLive) popupBodyLive.textContent = state.popupNotice;
       document.getElementById("dash-admin-note").textContent = state.noticeBar;
-      document.getElementById("dash-acc-count").textContent = state.accounts.filter(a => !isAccSold(a)).length;
+      document.getElementById("dash-acc-count").textContent = state.accounts.filter(a => !a.sold).length;
       document.getElementById("dash-voucher-count").textContent = state.vouchers.length;
       document.getElementById("cart-badge").textContent = state.cart.length;
       const validFavIds = Array.isArray(state.favorites)
@@ -2271,7 +2261,7 @@ service cloud.firestore {
       el.innerHTML = state.categories.map(c => `
         <button data-cat="${esc(c.name)}" class="sb-cat-btn w-full text-left px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-purple-900/40 hover:text-white transition flex items-center justify-between">
           <span>${esc(c.name)}</span>
-          <span class="text-[10px] text-purple-400">${state.accounts.filter(a => a.game === c.name && !isAccSold(a)).length}</span>
+          <span class="text-[10px] text-purple-400">${state.accounts.filter(a => a.game === c.name && !a.sold).length}</span>
         </button>
       `).join("");
       el.querySelectorAll(".sb-cat-btn").forEach(b => {
@@ -2286,7 +2276,7 @@ service cloud.firestore {
     function renderHomeCategories() {
       const box = document.getElementById("home-category-cards");
       box.innerHTML = state.categories.map(c => {
-        const count = state.accounts.filter(a => a.game === c.name && !isAccSold(a)).length;
+        const count = state.accounts.filter(a => a.game === c.name && !a.sold).length;
         return `
           <button data-cat="${esc(c.name)}" class="home-cat-card group relative rounded-2xl overflow-hidden border border-purple-800/50 bg-card text-left card-lift">
             <div class="aspect-[4/3] overflow-hidden relative">
@@ -2668,6 +2658,16 @@ service cloud.firestore {
       }
     }
 
+    function getUserPendingDeposit(u) {
+      if (!u) return null;
+      const uid = u.uid || (typeof firebase !== "undefined" && firebase.apps && firebase.apps.length && firebase.auth().currentUser ? firebase.auth().currentUser.uid : "local");
+      return (state.deposits || []).find(d => {
+        if (!d || d.approved || d.rejected || d.revoked) return false;
+        if (uid && uid !== "local" && d.uid) return d.uid === uid;
+        return d.username === u.username;
+      }) || null;
+    }
+
     function renderDepositInfo() {
       const u = getActiveUser();
       const uname = u ? u.username.toUpperCase() : "KHACH";
@@ -2679,6 +2679,25 @@ service cloud.firestore {
       if (cardAmtEl && rateEl && prevEl) {
         rateEl.textContent = rate + "%";
         prevEl.textContent = fmt(Math.round(Number(cardAmtEl.value || 0) * rate / 100));
+      }
+      const pendingDep = getUserPendingDeposit(u);
+      const lockBanner = document.getElementById("dep-pending-lock-banner");
+      const bankBtn = document.getElementById("btn-submit-bank-dep");
+      const cardBtn = document.getElementById("btn-submit-card-dep");
+      if (lockBanner) {
+        lockBanner.classList.toggle("hidden", !pendingDep);
+        if (pendingDep) {
+          const kindTxt = pendingDep.method === "card" ? `Thẻ ${pendingDep.cardType} ${fmt(pendingDep.cardAmount)}` : `Bank QR ${fmt(pendingDep.amount)}`;
+          lockBanner.textContent = `⏳ Bạn đang có 1 đơn nạp chờ Admin duyệt (${kindTxt}). Vui lòng chờ Admin duyệt hoặc từ chối rồi mới gửi đơn tiếp theo.`;
+        }
+      }
+      if (bankBtn) {
+        bankBtn.disabled = Boolean(pendingDep);
+        bankBtn.textContent = pendingDep ? "Đang có đơn nạp chờ Admin duyệt..." : "Tôi đã chuyển khoản — Gửi yêu cầu duyệt";
+      }
+      if (cardBtn) {
+        cardBtn.disabled = Boolean(pendingDep);
+        cardBtn.textContent = pendingDep ? "Đang có đơn nạp chờ Admin duyệt..." : "Gửi Thẻ Cào Để Duyệt";
       }
     }
 
@@ -3346,7 +3365,7 @@ service cloud.firestore {
         .filter(d => d.revoked && (!_resetAt || Number(d.revokedAtMs || 0) >= _resetAt))
         .reduce((s, d) => s + Number(d.amount || 0), 0);
       const pendingDep = state.deposits.filter(d => !d.approved && !d.rejected && !d.revoked).length;
-      const soldAccs = state.accounts.filter(a => isAccSold(a));
+      const soldAccs = state.accounts.filter(a => a.sold);
       const soldRev = soldAccs.reduce((s, a) => s + Number(a.price || 0), 0);
       const elStatDep = document.getElementById("stat-total-dep");
       const elStatRev = document.getElementById("stat-total-revoked");
@@ -4644,34 +4663,6 @@ service cloud.firestore {
 
       document.getElementById("card-amount").addEventListener("change", renderDepositInfo);
 
-      const DEP_COOLDOWN_MS = 10000;
-      const DEP_MAX_PENDING = 2;
-      let _lastDepSubmitTs = Number(localStorage.getItem("huygameshop_last_dep_ts") || 0);
-      const checkDepositAntiSpam = (u) => {
-        const uid = u.uid || (firebase.auth().currentUser ? firebase.auth().currentUser.uid : "local");
-        const now = Date.now();
-        const elapsed = now - _lastDepSubmitTs;
-        if (_lastDepSubmitTs > 0 && elapsed < DEP_COOLDOWN_MS) {
-          const waitSec = Math.ceil((DEP_COOLDOWN_MS - elapsed) / 1000);
-          toast(`Vui lòng đợi ${waitSec} giây trước khi gửi đơn nạp tiếp!`, "error");
-          return false;
-        }
-        const pendingCount = (state.deposits || []).filter(d => {
-          if (!d || d.approved || d.rejected) return false;
-          if (uid && uid !== "local" && d.uid) return d.uid === uid;
-          return d.username === u.username;
-        }).length;
-        if (pendingCount >= DEP_MAX_PENDING) {
-          toast(`Bạn đang có ${pendingCount} đơn nạp chờ duyệt. Vui lòng chờ Admin xử lý xong trước khi gửi thêm!`, "error");
-          return false;
-        }
-        return true;
-      };
-      const markDepositSubmitted = () => {
-        _lastDepSubmitTs = Date.now();
-        try { localStorage.setItem("huygameshop_last_dep_ts", String(_lastDepSubmitTs)); } catch (e) {}
-      };
-
       document.getElementById("card-deposit-form").addEventListener("submit", e => {
         e.preventDefault();
         const u = getActiveUser();
@@ -4683,23 +4674,11 @@ service cloud.firestore {
         const cardAmount = Number(document.getElementById("card-amount").value);
         const cardSeri = document.getElementById("card-seri").value.trim();
         const cardPin = document.getElementById("card-pin").value.trim();
-        if (!cardSeri || !cardPin) return toast("Vui lòng nhập đầy đủ Số Seri và Mã thẻ!", "error");
-        if (!checkDepositAntiSpam(u)) return;
-        const normSeri = cardSeri.replace(/[\s-]/g, "");
-        const normPin = cardPin.replace(/[\s-]/g, "");
-        const isZing = cardType === "Zing";
-        const seriOk = isZing ? /^[a-zA-Z0-9]{9,16}$/.test(normSeri) : /^\d{9,16}$/.test(normSeri);
-        const pinOk = isZing ? /^[a-zA-Z0-9]{9,16}$/.test(normPin) : /^\d{10,16}$/.test(normPin);
-        if (!seriOk || !pinOk) {
-          return toast(isZing
-            ? "Số Seri / Mã thẻ Zing phải gồm 9–16 ký tự chữ hoặc số!"
-            : `Số Seri / Mã thẻ ${cardType} không hợp lệ (chỉ nhập số, Seri 9–16 số, Mã thẻ 10–16 số)!`, "error");
+        const pendingDep = getUserPendingDeposit(u);
+        if (pendingDep) {
+          return toast(`Bạn đang có 1 đơn nạp chờ duyệt (${fmt(pendingDep.amount)}). Chờ Admin duyệt xong mới được gửi tiếp!`, "error");
         }
-        const dupCard = (state.deposits || []).some(d => d && d.method === "card" && !d.rejected && (
-          String(d.cardSeri || "").replace(/[\s-]/g, "").toLowerCase() === normSeri.toLowerCase() ||
-          String(d.cardPin || "").replace(/[\s-]/g, "").toLowerCase() === normPin.toLowerCase()
-        ));
-        if (dupCard) return toast("Số Seri hoặc Mã thẻ này đã được gửi trước đó!", "error");
+        if (!cardSeri || !cardPin) return toast("Vui lòng nhập đầy đủ Số Seri và Mã thẻ!", "error");
 
         const rate = Number(state.cardRate || 80);
         const receiveAmount = Math.round(cardAmount * rate / 100);
@@ -4718,7 +4697,6 @@ service cloud.firestore {
           rejected: false,
           time: new Date().toLocaleString("vi-VN")
         };
-        markDepositSubmitted();
         state.deposits.unshift(depObj);
         if (fbRtdb && firebase.auth().currentUser) {
           fbRtdb.ref("deposits/" + depObj.id).set(depObj).catch(err => console.warn("RTDB card dep:", err));
@@ -4747,11 +4725,12 @@ service cloud.firestore {
           document.getElementById("auth-modal").classList.remove("hidden");
           return toast("Vui lòng đăng nhập trước khi gửi yêu cầu nạp tiền!", "error");
         }
+        const pendingDep = getUserPendingDeposit(u);
+        if (pendingDep) {
+          return toast(`Bạn đang có 1 đơn nạp chờ duyệt (${fmt(pendingDep.amount)}). Chờ Admin duyệt xong mới được gửi tiếp!`, "error");
+        }
         const amount = Number(document.getElementById("dep-amount").value);
         if (!amount || isNaN(amount) || amount < 1000) return toast("Số tiền nạp tối thiểu từ 1.000đ trở lên!", "error");
-        const ckConfirmed = document.getElementById("dep-confirm-ck");
-        if (ckConfirmed && !ckConfirmed.checked) return toast("Vui lòng tick xác nhận đã chuyển khoản trước khi gửi yêu cầu!", "error");
-        if (!checkDepositAntiSpam(u)) return;
         const note = document.getElementById("dep-auto-note").textContent;
         const depObj = {
           id: "dep-" + Date.now(),
@@ -4762,8 +4741,6 @@ service cloud.firestore {
           approved: false,
           time: new Date().toLocaleString("vi-VN")
         };
-        markDepositSubmitted();
-        if (ckConfirmed) ckConfirmed.checked = false;
         state.deposits.unshift(depObj);
         if (fbRtdb && firebase.auth().currentUser) {
           fbRtdb.ref("deposits/" + depObj.id).set(depObj).catch(err => console.warn("RTDB deposit:", err));
@@ -6273,49 +6250,32 @@ service cloud.firestore {
       if (!user || user.email !== "huynguyenquocaecc11@gmail.com") {
         return toast("Bạn cần đăng nhập Admin bằng huynguyenquocaecc11@gmail.com để đồng bộ!", "error");
       }
-      try {
-        const cleanUndefined = (val) => {
-          if (Array.isArray(val)) return val.map(cleanUndefined);
-          if (val && typeof val === "object") {
-            const out = {};
-            Object.keys(val).forEach(k => {
-              if (val[k] !== undefined) out[k] = cleanUndefined(val[k]);
-            });
-            return out;
-          }
-          return val;
-        };
-        const payload = cleanUndefined({
-          categories: state.categories,
-          wheelPrizes: state.wheelPrizes,
-          spinCost: Number(state.spinCost || 0),
-          accounts: dedupeAccountsById(state.accounts),
-          vouchers: state.vouchers,
-          noticeBar: state.noticeBar || "",
-          popupNotice: state.popupNotice || "",
-          faqText: state.faqText || "",
-          shopClosed: Boolean(state.shopClosed),
-          shopCloseReason: state.shopCloseReason || "",
-          shopCloseFrom: state.shopCloseFrom || "",
-          shopOpenAt: state.shopOpenAt || "",
-          robuxRatePrice: Number(state.robuxRatePrice || 10000),
-          robuxRateAmount: Number(state.robuxRateAmount || 75),
-          robuxMin: Number(state.robuxMin || 75),
-          robuxNote: state.robuxNote || "",
-          boostingPackages: state.boostingPackages || DEFAULT_BOOSTING_PACKAGES,
-          statsMonthKey: state.statsMonthKey || null,
-          statsResetAt: Number(state.statsResetAt || 0),
-          updatedAt: Date.now()
-        });
-        fbRtdb.ref("shop_public/main").set(payload).then(() => {
-          if (showMsg) toast("Đã đồng bộ dữ liệu lên Realtime Database cho mọi máy khách!", "success");
-        }).catch((err) => {
-          const msg = err && (err.code || err.message) ? (err.code || err.message) : "unknown";
-          toast("Firebase từ chối ghi shop_public (" + msg + "). Có thể dữ liệu ảnh quá lớn hoặc lỗi quyền!", "error");
-        });
-      } catch (err) {
-        toast("Lỗi chuẩn bị dữ liệu đồng bộ Firebase: " + (err && err.message ? err.message : err), "error");
-      }
+      fbRtdb.ref("shop_public/main").set({
+        categories: state.categories,
+        wheelPrizes: state.wheelPrizes,
+        spinCost: state.spinCost,
+        accounts: state.accounts,
+        vouchers: state.vouchers,
+        noticeBar: state.noticeBar,
+        popupNotice: state.popupNotice,
+        faqText: state.faqText || "",
+        shopClosed: Boolean(state.shopClosed),
+        shopCloseReason: state.shopCloseReason || "",
+        shopCloseFrom: state.shopCloseFrom || "",
+        shopOpenAt: state.shopOpenAt || "",
+        robuxRatePrice: Number(state.robuxRatePrice || 10000),
+        robuxRateAmount: Number(state.robuxRateAmount || 75),
+        robuxMin: Number(state.robuxMin || 75),
+        robuxNote: state.robuxNote || "",
+        boostingPackages: state.boostingPackages || DEFAULT_BOOSTING_PACKAGES,
+        statsMonthKey: state.statsMonthKey || null,
+        statsResetAt: Number(state.statsResetAt || 0),
+        updatedAt: Date.now()
+      }).then(() => {
+        if (showMsg) toast("Đã đồng bộ dữ liệu lên Realtime Database cho mọi máy khách!", "success");
+      }).catch((err) => {
+        toast("Firebase từ chối ghi (" + err.code + "). Kiểm tra Rules & Authorized domains!", "error");
+      });
     }
 
     // Flash Sale 1-second live countdown updater
