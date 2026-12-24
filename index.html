@@ -2135,6 +2135,8 @@ service cloud.firestore {
       applyShopClosedGate();
       // Notice bar & dashboard
       document.getElementById("notice-bar-text").textContent = state.noticeBar;
+      const popupBodyLive = document.getElementById("popup-notice-body");
+      if (popupBodyLive) popupBodyLive.textContent = state.popupNotice;
       document.getElementById("dash-admin-note").textContent = state.noticeBar;
       document.getElementById("dash-acc-count").textContent = state.accounts.filter(a => !a.sold).length;
       document.getElementById("dash-voucher-count").textContent = state.vouchers.length;
@@ -6266,32 +6268,49 @@ service cloud.firestore {
       if (!user || user.email !== "huynguyenquocaecc11@gmail.com") {
         return toast("Bạn cần đăng nhập Admin bằng huynguyenquocaecc11@gmail.com để đồng bộ!", "error");
       }
-      fbRtdb.ref("shop_public/main").set({
-        categories: state.categories,
-        wheelPrizes: state.wheelPrizes,
-        spinCost: state.spinCost,
-        accounts: state.accounts,
-        vouchers: state.vouchers,
-        noticeBar: state.noticeBar,
-        popupNotice: state.popupNotice,
-        faqText: state.faqText || "",
-        shopClosed: Boolean(state.shopClosed),
-        shopCloseReason: state.shopCloseReason || "",
-        shopCloseFrom: state.shopCloseFrom || "",
-        shopOpenAt: state.shopOpenAt || "",
-        robuxRatePrice: Number(state.robuxRatePrice || 10000),
-        robuxRateAmount: Number(state.robuxRateAmount || 75),
-        robuxMin: Number(state.robuxMin || 75),
-        robuxNote: state.robuxNote || "",
-        boostingPackages: state.boostingPackages || DEFAULT_BOOSTING_PACKAGES,
-        statsMonthKey: state.statsMonthKey || null,
-        statsResetAt: Number(state.statsResetAt || 0),
-        updatedAt: Date.now()
-      }).then(() => {
-        if (showMsg) toast("Đã đồng bộ dữ liệu lên Realtime Database cho mọi máy khách!", "success");
-      }).catch((err) => {
-        toast("Firebase từ chối ghi (" + err.code + "). Kiểm tra Rules & Authorized domains!", "error");
-      });
+      try {
+        const cleanUndefined = (val) => {
+          if (Array.isArray(val)) return val.map(cleanUndefined);
+          if (val && typeof val === "object") {
+            const out = {};
+            Object.keys(val).forEach(k => {
+              if (val[k] !== undefined) out[k] = cleanUndefined(val[k]);
+            });
+            return out;
+          }
+          return val;
+        };
+        const payload = cleanUndefined({
+          categories: state.categories,
+          wheelPrizes: state.wheelPrizes,
+          spinCost: Number(state.spinCost || 0),
+          accounts: dedupeAccountsById(state.accounts),
+          vouchers: state.vouchers,
+          noticeBar: state.noticeBar || "",
+          popupNotice: state.popupNotice || "",
+          faqText: state.faqText || "",
+          shopClosed: Boolean(state.shopClosed),
+          shopCloseReason: state.shopCloseReason || "",
+          shopCloseFrom: state.shopCloseFrom || "",
+          shopOpenAt: state.shopOpenAt || "",
+          robuxRatePrice: Number(state.robuxRatePrice || 10000),
+          robuxRateAmount: Number(state.robuxRateAmount || 75),
+          robuxMin: Number(state.robuxMin || 75),
+          robuxNote: state.robuxNote || "",
+          boostingPackages: state.boostingPackages || DEFAULT_BOOSTING_PACKAGES,
+          statsMonthKey: state.statsMonthKey || null,
+          statsResetAt: Number(state.statsResetAt || 0),
+          updatedAt: Date.now()
+        });
+        fbRtdb.ref("shop_public/main").set(payload).then(() => {
+          if (showMsg) toast("Đã đồng bộ dữ liệu lên Realtime Database cho mọi máy khách!", "success");
+        }).catch((err) => {
+          const msg = err && (err.code || err.message) ? (err.code || err.message) : "unknown";
+          toast("Firebase từ chối ghi shop_public (" + msg + "). Có thể dữ liệu ảnh quá lớn hoặc lỗi quyền!", "error");
+        });
+      } catch (err) {
+        toast("Lỗi chuẩn bị dữ liệu đồng bộ Firebase: " + (err && err.message ? err.message : err), "error");
+      }
     }
 
     // Flash Sale 1-second live countdown updater
