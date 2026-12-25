@@ -446,7 +446,7 @@
       </button>
       <button id="nav-btn-fruitspin" data-nav="fruitspin" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition">
         <i data-lucide="gift" class="w-4 h-4 text-sky-300"></i>
-        <span class="flex-1 text-left">Quay Trái Hộ (Noel)</span>
+        <span class="flex-1 text-left">Gói Quay Giáng Sinh</span>
         <span class="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[9px] font-black uppercase">Hot</span>
       </button>
       <button id="btn-sidebar-fav" type="button" class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl font-semibold transition text-slate-300 hover:bg-purple-900/40 hover:text-white">
@@ -620,7 +620,7 @@
           </div>
         </div>
 
-        <!-- Featured Category: Quay Trái Hộ Giáng Sinh (Blox Fruits) -->
+        <!-- Featured Category: Gói Quay Giáng Sinh (Blox Fruits) -->
         <div id="home-fruitspin-section" class="space-y-3">
           <div class="flex items-center justify-between">
             <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
@@ -640,7 +640,7 @@
                   <span class="px-2 py-0.5 rounded-md bg-sky-500/20 border border-sky-400/40 text-sky-200 text-[10px] font-extrabold uppercase">Blox Fruits</span>
                   <span class="px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[10px] font-extrabold uppercase">Uy tín • Nhanh chóng</span>
                 </div>
-                <h3 class="text-xl sm:text-2xl font-black text-white group-hover:text-sky-200 transition">Dịch Vụ Quay Trái Hộ (Giáng Sinh)</h3>
+                <h3 class="text-xl sm:text-2xl font-black text-white group-hover:text-sky-200 transition">Gói Quay Giáng Sinh</h3>
                 <p class="text-xs sm:text-sm text-slate-300">Shop nhận quay trái Blox Fruits sự kiện Giáng Sinh hộ bạn — chọn gói lượt quay, gửi acc an toàn, theo dõi tiến độ trực tiếp trong mục Lịch sử mua & Ví.</p>
                 <div class="flex flex-wrap gap-2 pt-1">
                   <span class="px-2.5 py-1 rounded-lg bg-void/80 border border-sky-500/40 text-xs font-bold text-white">1 lượt: <span class="text-amber-300">25.000đ</span></span>
@@ -836,7 +836,7 @@
           <div>
             <h2 class="text-xl sm:text-2xl font-black text-white flex items-center gap-2">
               <span class="w-8 h-8 rounded-xl bg-sky-500/20 text-sky-300 flex items-center justify-center"><i data-lucide="gift" class="w-5 h-5"></i></span>
-              <span>Quay Trái Hộ (Giáng Sinh)</span>
+              <span>Gói Quay Giáng Sinh</span>
             </h2>
             <p class="text-xs text-slate-400 mt-1">Chọn số lượt quay trái Blox Fruits sự kiện Noel • Shop vào quay trực tiếp và cập nhật trạng thái ngay trên web</p>
           </div>
@@ -856,30 +856,24 @@
           <div class="lg:col-span-2 space-y-4">
             <div class="bg-card border border-sky-500/40 rounded-2xl p-4 sm:p-5 space-y-3">
               <div class="flex items-center justify-between">
-                <h3 class="font-bold text-sm sm:text-base text-white">1. Chọn Gói Quay Trái Hộ</h3>
+                <h3 class="font-bold text-sm sm:text-base text-white">1. Chọn Gói Quay Giáng Sinh</h3>
                 <span class="text-[11px] text-sky-300 font-semibold">25.000đ / lượt</span>
               </div>
               <div id="fs-packages-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
             </div>
 
             <div class="bg-card border border-purple-800/50 rounded-2xl p-4 sm:p-5 space-y-3">
-              <h3 class="font-bold text-sm sm:text-base text-white">2. Thông Tin Tài Khoản Roblox</h3>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label class="text-xs font-bold text-slate-300">Tài khoản Roblox (Username)</label>
-                  <input id="fs-acc-user" type="text" required placeholder="Nhập tên đăng nhập Roblox" class="mt-1 w-full bg-void border border-purple-700/70 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400" />
-                </div>
-                <div>
-                  <label class="text-xs font-bold text-slate-300">Mật khẩu Roblox</label>
-                  <input id="fs-acc-pass" type="text" required placeholder="Nhập mật khẩu để shop đăng nhập" class="mt-1 w-full bg-void border border-purple-700/70 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400" />
-                </div>
+              <h3 class="font-bold text-sm sm:text-base text-white">2. Tên Tài Khoản Roblox</h3>
+              <div>
+                <label class="text-xs font-bold text-slate-300">Tên tài khoản Roblox (Username)</label>
+                <input id="fs-acc-user" type="text" required placeholder="Nhập tên tài khoản Roblox của bạn (không cần mật khẩu)" class="mt-1 w-full bg-void border border-purple-700/70 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400" />
               </div>
               <div>
                 <label class="text-xs font-bold text-slate-300">Ghi chú (không bắt buộc)</label>
-                <textarea id="fs-acc-note" rows="2" placeholder="VD: Mã backup 2FA, trái muốn giữ hoặc ghi chú thêm cho admin..." class="mt-1 w-full bg-void border border-purple-700/70 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-sky-400"></textarea>
+                <textarea id="fs-acc-note" rows="2" placeholder="VD: Yêu cầu thêm hoặc ghi chú cho admin..." class="mt-1 w-full bg-void border border-purple-700/70 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-sky-400"></textarea>
               </div>
-              <div class="rounded-xl bg-amber-500/10 border border-amber-500/30 p-3 text-[11px] text-amber-200 leading-relaxed">
-                ⚠️ Vui lòng <strong>không đăng nhập vào game</strong> trong lúc shop đang quay để tránh bị đá văng. Sau khi hoàn thành, đơn sẽ báo <strong>Hoàn thành</strong> trong Lịch sử mua & Ví.
+              <div class="rounded-xl bg-sky-500/10 border border-sky-400/30 p-3 text-[11px] text-sky-200 leading-relaxed">
+                💬 Bạn <strong>không cần nhập mật khẩu</strong>. Chỉ cần thanh toán gói quay và để lại tên tài khoản, sau đó hệ thống sẽ hiện popup kết nối thẳng tới <strong>Zalo 0975.898.089</strong> để admin hỗ trợ ngay.
               </div>
             </div>
           </div>
@@ -892,7 +886,7 @@
             <div class="space-y-2 text-xs">
               <div class="flex items-center justify-between text-slate-300">
                 <span>Dịch vụ:</span>
-                <strong class="text-white">Quay Trái Hộ (Noel)</strong>
+                <strong class="text-white">Gói Quay Giáng Sinh</strong>
               </div>
               <div class="flex items-center justify-between text-slate-300">
                 <span>Gói đã chọn:</span>
@@ -908,7 +902,7 @@
               <strong id="fs-summary-total" class="text-xl font-black text-amber-400">25.000đ</strong>
             </div>
             <button id="btn-buy-fruitspin" type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-sky-500 to-fuchsia-600 hover:brightness-110 text-white font-black text-sm shadow-lg transition">
-              🎁 Đặt Quay Trái Ngay
+              🎁 Đặt Gói Quay Giáng Sinh
             </button>
             <p class="text-[11px] text-center text-slate-400">Trừ trực tiếp từ ví shop • Hoàn tiền nếu hủy đơn</p>
           </div>
@@ -1426,7 +1420,7 @@
               <div class="rounded-xl border border-sky-500/40 bg-sky-950/30 p-3.5 flex flex-wrap items-center justify-between gap-3">
                 <div class="space-y-0.5">
                   <div class="flex items-center gap-2 flex-wrap">
-                    <span class="font-bold text-sm text-white">🎁 Danh mục Dịch vụ: Quay Trái Hộ (Noel)</span>
+                    <span class="font-bold text-sm text-white">🎁 Danh mục Dịch vụ: Gói Quay Giáng Sinh</span>
                     <span id="adm-fruitspin-status" class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">Đang BẬT</span>
                   </div>
                   <p class="text-[11px] text-slate-300">Bật/tắt sẽ ẩn hoặc hiện banner Trang chủ & nút ở menu trái trên mọi máy khách ngay lập tức.</p>
@@ -2022,6 +2016,59 @@ service cloud.firestore {
   </div>
 
   <!-- Full-screen Shop Closed Overlay (blocks guests completely) -->
+  <!-- MODAL: FruitSpin Zalo Support Popup -->
+  <div id="fruitspin-zalo-modal" class="hidden fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl bg-card border border-sky-400/60 shadow-2xl shadow-sky-900/40 p-5 sm:p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-2xl shrink-0">🎉</div>
+          <div>
+            <h3 class="text-lg font-black text-white">Thanh toán thành công!</h3>
+            <p class="text-xs text-sky-300 font-semibold">Vui lòng liên hệ Zalo để được hỗ trợ ngay</p>
+          </div>
+        </div>
+        <button id="btn-close-fs-zalo" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="rounded-xl bg-void/90 border border-purple-800/70 p-3.5 space-y-2 text-xs">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-slate-400">Mã đơn hàng:</span>
+          <div class="flex items-center gap-1.5">
+            <strong id="fs-zalo-code" class="text-amber-400 font-black">#QUAY0000</strong>
+            <button id="btn-copy-fs-code" type="button" class="px-2 py-0.5 rounded bg-purple-900/80 hover:bg-purple-800 text-[10px] font-bold text-purple-200 transition">Copy</button>
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-slate-400">Gói đã mua:</span>
+          <strong id="fs-zalo-pkg" class="text-white text-right">1 lượt quay</strong>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-slate-400">Tên tài khoản:</span>
+          <strong id="fs-zalo-user" class="text-sky-300 text-right">username</strong>
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-purple-800/60">
+          <span class="text-slate-400">Đã thanh toán:</span>
+          <strong id="fs-zalo-total" class="text-emerald-400 font-black text-sm">25.000đ</strong>
+        </div>
+      </div>
+
+      <p class="text-xs text-slate-300 leading-relaxed text-center">
+        Hãy bấm nút bên dưới để nhắn <strong>mã đơn + tên tài khoản</strong> qua Zalo <strong class="text-sky-300">0975.898.089</strong> để admin hỗ trợ nhận gói nhanh nhất nhé!
+      </p>
+
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <a href="https://zalo.me/0975898089" target="_blank" rel="noopener noreferrer" class="flex-1 text-center py-3 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:brightness-110 text-white font-black text-sm shadow-lg transition">
+          💬 Liên hệ Zalo 0975.898.089
+        </a>
+        <button id="btn-ok-fs-zalo" type="button" class="px-4 py-3 rounded-xl bg-purple-900/70 hover:bg-purple-800 text-purple-100 font-bold text-sm transition">
+          Để sau
+        </button>
+      </div>
+    </div>
+  </div>
+
   <div id="shop-closed-overlay" class="hidden fixed inset-0 z-[120] bg-[#090414]/95 backdrop-blur-md flex items-center justify-center p-4">
     <div class="max-w-md w-full bg-card border border-rose-500/50 rounded-3xl p-6 sm:p-7 text-center shadow-2xl space-y-4">
       <div class="mx-auto w-14 h-14 rounded-2xl bg-rose-500/20 border border-rose-400/40 flex items-center justify-center text-3xl">🔌</div>
@@ -2470,7 +2517,7 @@ service cloud.firestore {
 
     function switchView(v) {
       if (v === "fruitspin" && state.fruitSpinEnabled === false) {
-        toast("Mục Quay Trái Hộ (Noel) hiện đang tạm đóng!", "error");
+        toast("Mục Gói Quay Giáng Sinh hiện đang tạm đóng!", "error");
         v = "home";
       }
       if (v !== "admin" && !isAdminSession()) {
@@ -6839,13 +6886,29 @@ service cloud.firestore {
         renderBoosting();
       }));
 
+      ["btn-close-fs-zalo", "btn-ok-fs-zalo"].forEach(id => {
+        document.getElementById(id)?.addEventListener("click", () => {
+          document.getElementById("fruitspin-zalo-modal")?.classList.add("hidden");
+        });
+      });
+      document.getElementById("fruitspin-zalo-modal")?.addEventListener("click", (e) => {
+        if (e.target && e.target.id === "fruitspin-zalo-modal") {
+          e.target.classList.add("hidden");
+        }
+      });
+      document.getElementById("btn-copy-fs-code")?.addEventListener("click", () => {
+        const code = document.getElementById("fs-zalo-code")?.textContent?.trim() || "";
+        if (!code) return;
+        navigator.clipboard?.writeText(code).then(() => toast("Đã copy mã đơn " + code, "success")).catch(() => toast("Mã đơn: " + code, "info"));
+      });
+
       document.getElementById("btn-toggle-fruitspin")?.addEventListener("click", () => {
         state.fruitSpinEnabled = (state.fruitSpinEnabled === false);
         saveState();
         renderFruitSpin();
         if (state.view === "fruitspin" && state.fruitSpinEnabled === false) switchView("home");
         pushPublicStateToFirebase(true);
-        toast(state.fruitSpinEnabled ? "Đã BẬT mục Quay Trái Hộ (Noel)!" : "Đã TẮT (ẩn) mục Quay Trái Hộ (Noel)!", "success");
+        toast(state.fruitSpinEnabled ? "Đã BẬT mục Gói Quay Giáng Sinh!" : "Đã TẮT (ẩn) mục Gói Quay Giáng Sinh!", "success");
       });
 
       document.getElementById("fruitspin-order-form")?.addEventListener("submit", async e => {
@@ -6853,11 +6916,11 @@ service cloud.firestore {
         const u = getActiveUser();
         if (!u) {
           document.getElementById("auth-modal").classList.remove("hidden"); { const _ac = document.getElementById("auth-modal-card"); if (_ac && getActiveSeason() !== "off") { _ac.classList.remove("xmas-auth-pop"); void _ac.offsetWidth; _ac.classList.add("xmas-auth-pop"); } }
-          return toast("Vui lòng đăng nhập để đặt quay trái hộ!", "error");
+          return toast("Vui lòng đăng nhập để đặt Gói Quay Giáng Sinh!", "error");
         }
         if (checkAndApplyNegBan(u)) return toast("Tài khoản đã bị khóa do âm số dư quá 48 giờ!", "error");
         if (state.fruitSpinEnabled === false) {
-          return toast("Mục Quay Trái Hộ (Noel) hiện đang tạm đóng!", "error");
+          return toast("Mục Gói Quay Giáng Sinh hiện đang tạm đóng!", "error");
         }
         if (state.shopClosed && !isAdminSession()) {
           return toast("Shop đang tạm đóng để bảo trì, vui lòng quay lại sau!", "error");
@@ -6865,9 +6928,9 @@ service cloud.firestore {
 
         const pkg = getSelectedFruitSpinPkg();
         const robloxUser = document.getElementById("fs-acc-user").value.trim();
-        const robloxPass = document.getElementById("fs-acc-pass").value.trim();
+        const robloxPass = "(Khách liên hệ Zalo 0975898089)";
         const note = document.getElementById("fs-acc-note").value.trim();
-        if (!robloxUser || !robloxPass) return toast("Vui lòng nhập đầy đủ TK và MK Roblox!", "error");
+        if (!robloxUser) return toast("Vui lòng nhập tên tài khoản Roblox!", "error");
 
         if (u.balance < pkg.price) {
           switchView("deposit");
@@ -6884,7 +6947,7 @@ service cloud.firestore {
           const uid = (fbRtdb && firebase.auth().currentUser) ? firebase.auth().currentUser.uid : (u.uid || null);
           const ordId = "bst-fs-" + Date.now();
           const ordCode = "#QUAY" + Math.floor(1000 + Math.random() * 9000);
-          const summaryText = `🎁 Quay Trái Hộ (Giáng Sinh) — ${pkg.name}`;
+          const summaryText = `🎁 Gói Quay Giáng Sinh — ${pkg.name}`;
           const newOrder = {
             id: ordId,
             code: ordCode,
@@ -6914,19 +6977,28 @@ service cloud.firestore {
           };
           state.orders.unshift(newOrder);
           state.boostingOrders.unshift(bstRecord);
-          addWalletLog(u.username, -pkg.price, `Quay Trái Hộ ${ordCode}`, summaryText);
-          pushPublicFeed(`🎁 ${maskName(u.username)} vừa đặt Quay Trái Hộ (Giáng Sinh): ${pkg.name} (${fmt(pkg.price)})`, false);
+          addWalletLog(u.username, -pkg.price, `Gói Quay Giáng Sinh ${ordCode}`, summaryText);
+          pushPublicFeed(`🎁 ${maskName(u.username)} vừa đặt Gói Quay Giáng Sinh: ${pkg.name} (${fmt(pkg.price)})`, false);
           if (fbRtdb && uid) {
             fbRtdb.ref("orders/" + uid + "/" + ordId).set(newOrder).catch(() => {});
             fbRtdb.ref("boosting_orders/" + ordId).set(bstRecord).catch(() => {});
             if (typeof window._syncCustomerOrderAndDepWatchers === "function") window._syncCustomerOrderAndDepWatchers();
           }
-          document.getElementById("fs-acc-pass").value = "";
+          document.getElementById("fs-acc-user").value = "";
           document.getElementById("fs-acc-note").value = "";
           saveState();
-          if (typeof triggerXmasBuyCelebration === "function") triggerXmasBuyCelebration();
           switchView("history");
-          toast(`Đặt đơn Quay Trái Hộ ${ordCode} thành công!`, "success");
+          const zCode = document.getElementById("fs-zalo-code");
+          if (zCode) zCode.textContent = ordCode;
+          const zPkg = document.getElementById("fs-zalo-pkg");
+          if (zPkg) zPkg.textContent = pkg.name;
+          const zUser = document.getElementById("fs-zalo-user");
+          if (zUser) zUser.textContent = robloxUser;
+          const zTotal = document.getElementById("fs-zalo-total");
+          if (zTotal) zTotal.textContent = fmt(pkg.price);
+          document.getElementById("fruitspin-zalo-modal")?.classList.remove("hidden");
+          if (window.lucide) lucide.createIcons();
+          toast(`Đặt đơn Gói Quay Giáng Sinh ${ordCode} thành công!`, "success");
         } finally {
           if (btnFs) btnFs.disabled = false;
         }
