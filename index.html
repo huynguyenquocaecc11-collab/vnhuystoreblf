@@ -89,6 +89,7 @@
     ::-webkit-scrollbar-thumb { background: #3b2d66; border-radius: 4px; }
     ::-webkit-scrollbar-thumb:hover { background: #5b459c; }
     /* === 4-SEASON THEME SYSTEM (WINTER / SPRING / SUMMER / AUTUMN) === */
+    #xmas-buy-stage.hidden, #season-random-drifts.hidden, #spring-fw-canvas.hidden, #season-corner-wrap.hidden { display: none !important; }
     #season-random-drifts {
       position: fixed;
       inset: 0;
@@ -2104,6 +2105,8 @@ service cloud.firestore {
           popupNotice: state.popupNotice,
           faqText: state.faqText,
           snowEnabled: state.snowEnabled,
+          seasonTheme: state.seasonTheme || "winter",
+          xmasTheme: state.xmasTheme !== false,
           shopClosed: Boolean(state.shopClosed),
           shopCloseReason: state.shopCloseReason || "",
           shopCloseFrom: state.shopCloseFrom || "",
@@ -2596,6 +2599,7 @@ service cloud.firestore {
       const a = state.accounts.find(x => x.id === accId);
       if (!a) return;
       if (a.img && String(a.img).length > 0) return;
+      if (!a.hasSplitImg) return;
       if (accImgCache[accId] || accImgPending[accId]) return;
       accImgPending[accId] = true;
       fbRtdb.ref("account_images/" + accId).once("value").then(snap => {
@@ -2605,6 +2609,11 @@ service cloud.firestore {
             img: val.img || "",
             extraImgs: Array.isArray(val.extraImgs) ? val.extraImgs : []
           };
+          if (state.adminLoggedIn && (!a.img || String(a.img).length === 0) && val.img) {
+            a.img = val.img;
+            a.extraImgs = Array.isArray(val.extraImgs) ? val.extraImgs : [];
+            delete a.hasSplitImg;
+          }
           document.querySelectorAll(`img[data-acc-img="${accId}"]`).forEach(el => {
             if (accImgCache[accId].img) el.src = safeImg(accImgCache[accId].img);
           });
@@ -6943,8 +6952,8 @@ service cloud.firestore {
             if (typeof d.xmasTheme === "boolean") state.xmasTheme = d.xmasTheme;
             state.imagesSplit = false;
             saveState();
-            applyXmasTheme();
-            renderAll();
+            try { applyXmasTheme(); } catch (e) { console.error("applyXmasTheme:", e); }
+            try { renderAll(); } catch (e) { console.error("renderAll:", e); }
           }
         }, (err) => {
           toast("Lỗi đọc Firebase RTDB: " + err.message, "error");
@@ -7011,18 +7020,20 @@ service cloud.firestore {
     }, 1000);
 
     // --- INIT ---
-    loadState();
-    applyXmasTheme();
-    initSnow();
-    initFirebaseRealtime();
-    initEvents();
-    switchView("home");
+    try { loadState(); } catch (e) { console.error("loadState:", e); }
+    try { applyXmasTheme(); } catch (e) { console.error("applyXmasTheme:", e); }
+    try { initSnow(); } catch (e) { console.error("initSnow:", e); }
+    try { initFirebaseRealtime(); } catch (e) { console.error("initFirebaseRealtime:", e); }
+    try { initEvents(); } catch (e) { console.error("initEvents:", e); }
+    try { switchView("home"); } catch (e) { console.error("switchView:", e); }
     // Show Admin Popup Notice on first open
     setTimeout(() => {
       if (state.shopClosed && !isAdminSession()) return;
-      document.getElementById("popup-notice-body").textContent = state.popupNotice;
-      document.getElementById("popup-notice-modal").classList.remove("hidden");
-    }, 500);
+      const _pb = document.getElementById("popup-notice-body");
+      const _pm = document.getElementById("popup-notice-modal");
+      if (_pb) _pb.textContent = state.popupNotice || "";
+      if (_pm) _pm.classList.remove("hidden");
+    }, 450);
   </script>
 </body>
 </html>
