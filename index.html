@@ -1580,7 +1580,6 @@
             <div class="flex flex-wrap gap-2">
               <button id="btn-save-fb" type="button" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs">Lưu & Kết nối Firebase</button>
               <button id="btn-push-fb" type="button" class="px-4 py-2 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white font-bold text-xs">Đẩy dữ liệu hiện tại lên Firebase</button>
-              <button id="btn-split-acc-images" type="button" class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs">⚡ Tách ảnh tối ưu tốc độ (1 lần)</button>
               <div class="inline-flex items-center gap-1.5 bg-void border border-purple-700/70 rounded-xl px-2.5 py-1.5">
                 <span class="text-[11px] font-bold text-purple-200 whitespace-nowrap">Mùa:</span>
                 <select id="sel-season-theme" class="bg-transparent text-xs font-extrabold text-white focus:outline-none cursor-pointer">
@@ -5994,9 +5993,6 @@ service cloud.firestore {
             if (accUser && accPass) {
               fbRtdb.ref("acc_secrets/" + updatedAcc.id).set({ accUser, accPass }).catch(() => {});
             }
-            if (state.imagesSplit) {
-              fbRtdb.ref("account_images/" + updatedAcc.id).set({ img: updatedAcc.img || "", extraImgs: Array.isArray(updatedAcc.extraImgs) ? updatedAcc.extraImgs : [] }).catch(() => {});
-            }
           }
           resetAdmAccForm();
           renderAll();
@@ -6057,9 +6053,6 @@ service cloud.firestore {
         accImgCache[newAcc.id] = { img: newAcc.img || "", extraImgs: Array.isArray(newAcc.extraImgs) ? newAcc.extraImgs : [] };
         if (fbRtdb && firebase.auth().currentUser && firebase.auth().currentUser.email === "huynguyenquocaecc11@gmail.com") {
           fbRtdb.ref("acc_secrets/" + newAcc.id).set({ accUser: secUser, accPass: secPass }).catch(() => {});
-          if (state.imagesSplit) {
-            fbRtdb.ref("account_images/" + newAcc.id).set({ img: newAcc.img || "", extraImgs: Array.isArray(newAcc.extraImgs) ? newAcc.extraImgs : [] }).catch(() => {});
-          }
         }
         pushPublicStateToFirebase(false);
         toast(`Đã đăng bán ${newAcc.code} thành công!`, "success");
@@ -6711,36 +6704,6 @@ service cloud.firestore {
         if (getActiveSeason() === "off") return toast("Hãy chọn 1 mùa trước khi xem thử hiệu ứng!", "info");
         triggerXmasBuyCelebration();
       });
-      document.getElementById("btn-split-acc-images").addEventListener("click", async () => {
-        if (!fbRtdb) return toast("Chưa kết nối Firebase!", "error");
-        const user = firebase.auth().currentUser;
-        if (!user || user.email !== "huynguyenquocaecc11@gmail.com") {
-          return toast("Cần đăng nhập Admin trước khi tách ảnh!", "error");
-        }
-        const toSplit = (state.accounts || []).filter(a => a && a.id && ((a.img && String(a.img).length > 0) || (Array.isArray(a.extraImgs) && a.extraImgs.length > 0)));
-        if (toSplit.length === 0) {
-          state.imagesSplit = true;
-          saveState();
-          pushPublicStateToFirebase(true);
-          return toast("Đã bật chế độ tách ảnh siêu nhẹ!", "success");
-        }
-        toast(`Đang tách ảnh cho ${toSplit.length} acc sang nhánh riêng...`, "info");
-        let okCount = 0;
-        for (const a of toSplit) {
-          try {
-            const payload = { img: a.img || "", extraImgs: Array.isArray(a.extraImgs) ? a.extraImgs : [] };
-            await fbRtdb.ref("account_images/" + a.id).set(payload);
-            accImgCache[a.id] = payload;
-            okCount++;
-          } catch (err) {
-            return toast("Lỗi ghi account_images (" + (err.code || err.message) + "). Hãy cập nhật Firebase Rules trước!", "error");
-          }
-        }
-        state.imagesSplit = true;
-        saveState();
-        pushPublicStateToFirebase(false);
-        toast(`Hoàn tất! Đã tách ảnh ${okCount}/${toSplit.length} acc. Từ giờ shop vào siêu nhanh ⚡`, "success");
-      });
     }
 
     let fbRtdb = null;
@@ -6978,7 +6941,7 @@ service cloud.firestore {
             if (typeof d.statsResetAt === "number") state.statsResetAt = d.statsResetAt;
             if (typeof d.seasonTheme === "string") state.seasonTheme = d.seasonTheme;
             if (typeof d.xmasTheme === "boolean") state.xmasTheme = d.xmasTheme;
-            if (typeof d.imagesSplit === "boolean") state.imagesSplit = d.imagesSplit;
+            state.imagesSplit = false;
             saveState();
             applyXmasTheme();
             renderAll();
@@ -7004,12 +6967,10 @@ service cloud.firestore {
         categories: state.categories,
         wheelPrizes: state.wheelPrizes,
         spinCost: state.spinCost,
-        accounts: state.imagesSplit
-          ? (state.accounts || []).map(({ img, extraImgs, ...rest }) => ({ ...rest, hasSplitImg: true }))
-          : state.accounts,
+        accounts: state.accounts,
         seasonTheme: getActiveSeason(),
         xmasTheme: getActiveSeason() === "winter",
-        imagesSplit: Boolean(state.imagesSplit),
+        imagesSplit: false,
         vouchers: state.vouchers,
         noticeBar: state.noticeBar,
         popupNotice: state.popupNotice,
