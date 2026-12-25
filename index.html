@@ -2360,7 +2360,37 @@ service cloud.firestore {
       return d.toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric" });
     }
 
+    let _shopAutoReopenNotified = false;
+    function getShopOpenTimestamp() {
+      if (!state.shopOpenAt) return 0;
+      const d = new Date(state.shopOpenAt);
+      const t = d.getTime();
+      return isNaN(t) ? 0 : t;
+    }
+
+    function checkAutoReopenShop() {
+      if (!state.shopClosed) {
+        _shopAutoReopenNotified = false;
+        return false;
+      }
+      const openTs = getShopOpenTimestamp();
+      if (openTs && Date.now() >= openTs) {
+        state.shopClosed = false;
+        saveState();
+        if (isAdminSession() && fbRtdb) {
+          pushPublicStateToFirebase(false);
+        }
+        if (!_shopAutoReopenNotified) {
+          _shopAutoReopenNotified = true;
+          try { toast("🎉 Đã tới giờ mở cửa dự kiến — Shop đã tự động mở lại!", "success"); } catch (e) {}
+        }
+        return true;
+      }
+      return false;
+    }
+
     function applyShopClosedGate() {
+      checkAutoReopenShop();
       const overlay = document.getElementById("shop-closed-overlay");
       const banner = document.getElementById("admin-closed-banner");
       const isClosed = Boolean(state.shopClosed);
@@ -2388,7 +2418,11 @@ service cloud.firestore {
           if (fromRow) fromRow.classList.toggle("hidden", !fromText);
           if (openRow) openRow.classList.toggle("hidden", !openText);
           if (fromText) document.getElementById("closed-from-text").textContent = fromText;
-          if (openText) document.getElementById("closed-open-text").textContent = openText;
+          if (openText) {
+            const _ots = getShopOpenTimestamp();
+            const _rem = (_ots && _ots > Date.now()) ? (" (còn " + formatCountdown(_ots) + ")") : "";
+            document.getElementById("closed-open-text").textContent = openText + _rem;
+          }
           if (timeBox) timeBox.classList.toggle("hidden", !fromText && !openText);
         }
       }
@@ -7010,8 +7044,24 @@ service cloud.firestore {
       });
     }
 
-    // Flash Sale 1-second live countdown updater
+    // Flash Sale & Auto-Reopen Shop 1-second live countdown updater
     setInterval(() => {
+      if (state.shopClosed && getShopOpenTimestamp()) {
+        if (checkAutoReopenShop()) {
+          renderAll();
+          const _pm = document.getElementById("popup-notice-modal");
+          const _pb = document.getElementById("popup-notice-body");
+          if (_pb) _pb.textContent = state.popupNotice || "";
+          if (_pm && _pm.classList.contains("hidden")) _pm.classList.remove("hidden");
+        } else {
+          const _ot = document.getElementById("closed-open-text");
+          const _ots = getShopOpenTimestamp();
+          const _base = formatClosedDateTime(state.shopOpenAt);
+          if (_ot && _base && _ots > Date.now()) {
+            _ot.textContent = _base + " (còn " + formatCountdown(_ots) + ")";
+          }
+        }
+      }
       const els = document.querySelectorAll(".flash-countdown");
       if (!els.length) return;
       let expired = false;
