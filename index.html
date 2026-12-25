@@ -2577,21 +2577,28 @@ service cloud.firestore {
     const accImgCache = {};
     const accImgPending = {};
 
+    function getDefaultAccImg(a) {
+      const g = (a && a.game) ? String(a.game) : "";
+      if (g === "Free Fire" || g === "Valorant") return IMG_FPS;
+      if (g === "Túi Mù Random" || g === "Genshin Impact") return IMG_ARENA;
+      return IMG_MOBA;
+    }
+
     function getAccMainImg(a) {
-      if (!a) return fallbackImg;
+      if (!a) return IMG_MOBA;
       if (a.img && String(a.img).length > 0) return a.img;
       if (accImgCache[a.id] && accImgCache[a.id].img) return accImgCache[a.id].img;
-      return fallbackImg;
+      return getDefaultAccImg(a);
     }
 
     function getAccGallery(a) {
-      if (!a) return [fallbackImg];
+      if (!a) return [IMG_MOBA];
       const mainImg = (a.img && String(a.img).length > 0) ? a.img : (accImgCache[a.id] && accImgCache[a.id].img) || "";
       const extras = (Array.isArray(a.extraImgs) && a.extraImgs.length > 0)
         ? a.extraImgs
         : (accImgCache[a.id] && Array.isArray(accImgCache[a.id].extraImgs) ? accImgCache[a.id].extraImgs : []);
       const list = [mainImg, ...extras].filter(Boolean);
-      return list.length ? list : [fallbackImg];
+      return list.length ? list : [getDefaultAccImg(a)];
     }
 
     function ensureAccImage(accId) {
