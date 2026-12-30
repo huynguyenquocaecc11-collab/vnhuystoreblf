@@ -3792,7 +3792,7 @@ service cloud.firestore {
       if (!u) return null;
       const uid = u.uid || (typeof firebase !== "undefined" && firebase.apps && firebase.apps.length && firebase.auth().currentUser ? firebase.auth().currentUser.uid : "local");
       return (state.deposits || []).find(d => {
-        if (!d || d.approved || d.rejected || d.revoked) return false;
+        if (!d || d.approved || d.rejected || d.revoked || d.isWheelPrize) return false;
         if (uid && uid !== "local" && d.uid) return d.uid === uid;
         return d.username === u.username;
       }) || null;
@@ -5616,8 +5616,8 @@ service cloud.firestore {
         }
       });
 
-      // Lucky Wheel Spin
-      document.getElementById("btn-spin-wheel").addEventListener("click", () => {
+      // Lucky Wheel Spin (Server-Verified via Vercel /api/spin — Anti-Hack & Instant Credit)
+      document.getElementById("btn-spin-wheel").addEventListener("click", async () => {
         if (state.isSpinning) return;
         const u = getActiveUser();
         if (!u) {
@@ -5625,59 +5625,75 @@ service cloud.firestore {
           return toast("Vui lòng đăng nhập để quay thưởng!", "error");
         }
         if (checkAndApplyNegBan(u)) return toast("Tài khoản đã bị khóa do âm số dư quá 48 giờ!", "error");
-        const cost = Number(state.spinCost || 0);
-        if ((u.freeSpins || 0) > 0) {
-          u.freeSpins--;
-          syncActiveUserBalanceToFirebase(u);
-        } else if (u.balance >= cost) {
-          u.balance -= cost;
-          addWalletLog(u.username, -cost, "Quay Vòng quay may mắn", "Phí 1 lượt quay");
-          syncActiveUserBalanceToFirebase(u);
-        } else {
-          switchView("deposit");
-          return toast(`Số dư không đủ ${fmt(cost)}, vui lòng nạp thêm!`, "error");
+
+        const fbUser = (window.firebase && firebase.apps && firebase.apps.length) ? firebase.auth().currentUser : null;
+        if (!fbUser) {
+          return toast("Vui lòng đăng nhập lại bằng tài khoản Firebase để quay thưởng!", "error");
         }
 
         state.isSpinning = true;
-        // Weighted random selection based on Admin configured weights
-        const totalWeight = state.wheelPrizes.reduce((sum, p) => sum + Number(p.weight || 1), 0);
-        let r = Math.random() * totalWeight;
-        let idx = 0;
-        for (let i = 0; i < state.wheelPrizes.length; i++) {
-          r -= Number(state.wheelPrizes[i].weight || 1);
-          if (r <= 0) { idx = i; break; }
+        const spinBtn = document.getElementById("btn-spin-wheel");
+        if (spinBtn) spinBtn.disabled = true;
+
+        let spinRes;
+        try {
+          const idToken = await fbUser.getIdToken();
+          const resp = await fetch("/api/spin", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": "Bearer " + idToken
+            }
+          });
+          spinRes = await resp.json().catch(() => ({ ok: false, error: "Phản hồi server không hợp lệ." }));
+          if (!resp.ok || !spinRes.ok) {
+            state.isSpinning = false;
+            if (spinBtn) spinBtn.disabled = false;
+            if (spinRes.code === "INSUFFICIENT_BALANCE") switchView("deposit");
+            return toast(spinRes.error || "Không thể quay thưởng lúc này!", "error");
+          }
+        } catch (err) {
+          state.isSpinning = false;
+          if (spinBtn) spinBtn.disabled = false;
+          return toast("Không kết nối được server vòng quay (/api/spin). Vui lòng thử lại!", "error");
         }
-        const sliceDeg = 360 / state.wheelPrizes.length;
+
+        const idx = Number(spinRes.idx || 0);
+        const prize = spinRes.prize || state.wheelPrizes[idx];
+        const wonCode = spinRes.wonCode || null;
+        const bigWin = Boolean(spinRes.bigWin);
+        const sliceDeg = 360 / Math.max(1, state.wheelPrizes.length);
         const targetAngle = 360 - (idx * sliceDeg + sliceDeg / 2);
         state.wheelDeg += 1800 + targetAngle - (state.wheelDeg % 360);
         document.getElementById("wheel-canvas").style.transform = `rotate(${state.wheelDeg}deg)`;
 
+        if (spinRes.paidWith === "balance" && Number(spinRes.spinCost || 0) > 0) {
+          addWalletLog(u.username, -Number(spinRes.spinCost), "Quay Vòng quay may mắn", "Phí 1 lượt quay");
+        }
+
         setTimeout(() => {
           state.isSpinning = false;
-          const prize = state.wheelPrizes[idx];
-          if (prize.type === "money") {
-            u.balance += prize.val;
-            addWalletLog(u.username, prize.val, "Trúng thưởng Vòng quay", prize.label);
+          if (spinBtn) spinBtn.disabled = false;
+          // Sync authoritative server-calculated values into local UI state
+          if (typeof spinRes.balance === "number") {
+            u.balance = spinRes.balance;
+            u.lastFbBalance = spinRes.balance;
           }
-          if (prize.type === "spin") u.freeSpins = (u.freeSpins || 0) + prize.val;
-          let wonCode = null;
-          if (prize.type === "voucher") {
-            wonCode = prize.code || ("QUAY" + (prize.percent || prize.val || 20));
-            if (!state.vouchers.some(v => v.code === wonCode)) {
-              state.vouchers.push({ id: "v" + Date.now(), code: wonCode, type: "percent", value: prize.percent || prize.val || 20 });
-            }
-            if (!Array.isArray(u.wonVouchers)) u.wonVouchers = [];
-            if (!u.wonVouchers.some(v => v.code === wonCode)) {
-              u.wonVouchers.push({ code: wonCode, type: "percent", value: prize.percent || prize.val || 20 });
-            }
+          if (typeof spinRes.freeSpins === "number") u.freeSpins = spinRes.freeSpins;
+          if (Array.isArray(spinRes.wonVouchers)) u.wonVouchers = spinRes.wonVouchers;
+          if (wonCode && !state.vouchers.some(v => v.code === wonCode)) {
+            state.vouchers.push({ id: "v" + Date.now(), code: wonCode, type: "percent", value: prize.percent || prize.val || 20 });
           }
-          syncActiveUserBalanceToFirebase(u);
-          const bigWin = isBigWinPrize(prize);
+          if (prize.type === "money" && Number(prize.val || 0) > 0) {
+            addWalletLog(u.username, Number(prize.val), "Trúng thưởng Vòng quay (Tự động)", prize.label);
+          }
           if (prize.type !== "none") {
-            state.wheelHistory.unshift({ user: u.username, prize: wonCode ? `${prize.label} (${wonCode})` : prize.label, time: new Date().toLocaleTimeString("vi-VN"), bigWin });
-          }
-          if (bigWin) {
-            pushPublicFeed(`🏆 ${maskName(u.username)} vừa NỔ HŨ trúng ${prize.label}!`, true);
+            state.wheelHistory.unshift({
+              user: u.username,
+              prize: wonCode ? `${prize.label} (${wonCode})` : prize.label,
+              time: new Date().toLocaleTimeString("vi-VN"),
+              bigWin
+            });
           }
           saveState();
           renderAll();
@@ -5694,10 +5710,17 @@ service cloud.firestore {
               </div>
             `;
             document.getElementById("btn-copy-won-vch").addEventListener("click", () => copyText(wonCode, "Mã Voucher"));
+          } else if (prize.type === "money" && Number(prize.val || 0) > 0) {
+            rBox.innerHTML = `🎉 Chúc mừng <strong>${esc(u.username)}</strong> trúng <strong>${esc(prize.label)}</strong>! Tiền đã được <strong>cộng tự động thẳng vào ví</strong>.`;
           } else {
             rBox.textContent = `🎉 Chúc mừng ${u.username} trúng: ${prize.label}!`;
           }
-          toast(wonCode ? `Trúng ${prize.label} • Mã: ${wonCode}` : `Bạn đã trúng: ${prize.label}`, "success");
+          toast(
+            wonCode
+              ? `Trúng ${prize.label} • Mã: ${wonCode}`
+              : (prize.type === "money" ? `Trúng ${prize.label}! Đã cộng tự động vào ví.` : `Bạn đã trúng: ${prize.label}`),
+            "success"
+          );
         }, 4600);
       });
 
