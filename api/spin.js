@@ -4,15 +4,49 @@ const DATABASE_URL = "https://huystore-97055-default-rtdb.asia-southeast1.fireba
 
 function getAdminApp() {
   if (admin.apps.length > 0) return admin.app();
-  const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
-  if (!raw) {
-    throw new Error("MISSING_ENV_FIREBASE_SERVICE_ACCOUNT");
+
+  let raw = process.env.FIREBASE_SERVICE_ACCOUNT;
+  if (!raw || !String(raw).trim()) {
+    const e = new Error("MISSING_ENV");
+    e.configCode = "MISSING_ENV";
+    throw e;
   }
-  const cred = JSON.parse(raw);
-  return admin.initializeApp({
-    credential: admin.credential.cert(cred),
-    databaseURL: DATABASE_URL
-  });
+
+  raw = String(raw).trim();
+  // Remove accidental wrapping quotes if pasted as a quoted string
+  if ((raw.startsWith("'") && raw.endsWith("'")) || (raw.startsWith('"') && raw.endsWith('"'))) {
+    raw = raw.slice(1, -1).trim();
+  }
+
+  let cred;
+  try {
+    cred = JSON.parse(raw);
+  } catch (parseErr) {
+    const e = new Error(parseErr.message || "JSON parse error");
+    e.configCode = "INVALID_JSON";
+    throw e;
+  }
+
+  if (cred && typeof cred.private_key === "string") {
+    cred.private_key = cred.private_key.replace(/\\n/g, "\n");
+  }
+
+  if (!cred || !cred.project_id || !cred.client_email || !cred.private_key) {
+    const e = new Error("Thiếu trường project_id / client_email / private_key trong JSON.");
+    e.configCode = "INVALID_CERT";
+    throw e;
+  }
+
+  try {
+    return admin.initializeApp({
+      credential: admin.credential.cert(cred),
+      databaseURL: DATABASE_URL
+    });
+  } catch (certErr) {
+    const e = new Error(certErr.message || "Credential init error");
+    e.configCode = "INVALID_CERT";
+    throw e;
+  }
 }
 
 function maskName(name) {
@@ -41,10 +75,20 @@ module.exports = async (req, res) => {
   try {
     getAdminApp();
   } catch (err) {
+    const code = err && err.configCode ? err.configCode : "MISSING_CONFIG";
+    console.error("api/spin config error:", code, err && err.message ? err.message : err);
+    let userMsg = "Server vòng quay chưa được cấu hình biến FIREBASE_SERVICE_ACCOUNT trên Vercel.";
+    if (code === "MISSING_ENV") {
+      userMsg = "Chưa tìm thấy biến FIREBASE_SERVICE_ACCOUNT trên Vercel (kiểm tra tên Key, tích Production và bấm Redeploy).";
+    } else if (code === "INVALID_JSON") {
+      userMsg = "Biến FIREBASE_SERVICE_ACCOUNT bị lỗi JSON (có thể bị thiếu dấu ngoặc hoặc cắt bớt khi dán trên điện thoại).";
+    } else if (code === "INVALID_CERT") {
+      userMsg = "Khóa Firebase không hợp lệ: " + String(err.message || "kiểm tra lại file JSON Service Account").slice(0, 120);
+    }
     return res.status(500).json({
       ok: false,
-      code: "MISSING_CONFIG",
-      error: "Server vòng quay chưa được cấu hình biến FIREBASE_SERVICE_ACCOUNT trên Vercel."
+      code,
+      error: userMsg
     });
   }
 
