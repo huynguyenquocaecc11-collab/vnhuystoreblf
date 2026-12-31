@@ -1116,6 +1116,7 @@
                 <span class="text-slate-400">Lượt quay miễn phí:</span>
                 <strong id="wheel-free-spins" class="text-emerald-400">0 lượt</strong>
               </div>
+              <div class="text-[11px] text-amber-300/90 pt-1 border-t border-purple-900/40">• Lượt quay miễn phí mở khóa sau khi tài khoản có ít nhất 1 lần nạp tiền thật được duyệt.</div>
             </div>
             <div id="wheel-result-box" class="hidden p-4 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-emerald-200 text-sm font-bold"></div>
             <div class="space-y-2">
@@ -3956,7 +3957,7 @@ service cloud.firestore {
               logs.push({
                 id: "dep-add-" + d.id,
                 delta: Number(d.amount || 0),
-                title: d.method === "card" ? `Nạp thẻ ${d.cardType}` : "Nạp tiền Bank QR",
+                title: d.isWheelPrize ? "Trúng thưởng VQMM" : (d.method === "card" ? `Nạp thẻ ${d.cardType}` : "Nạp tiền Bank QR"),
                 detail: d.method === "card" ? `Seri: ${d.cardSeri}` : (d.note || ""),
                 time: d.time || ""
               });
@@ -3965,7 +3966,7 @@ service cloud.firestore {
               logs.push({
                 id: "dep-rev-" + d.id,
                 delta: -Number(d.amount || 0),
-                title: "Thu hồi tiền nạp",
+                title: d.isWheelPrize ? "Thu hồi tiền thưởng VQMM" : "Thu hồi tiền nạp",
                 detail: d.revokedReason || "Phê duyệt nhầm",
                 time: d.revokedAt || d.time || ""
               });
@@ -4510,10 +4511,10 @@ service cloud.firestore {
 
       // Update Admin revenue stats & pending deposit badge
       const totalApprovedDep = state.deposits
-        .filter(d => d.approved && !d.revoked && (!_resetAt || Number(d.approvedAtMs || 0) >= _resetAt))
+        .filter(d => !d.isWheelPrize && d.approved && !d.revoked && (!_resetAt || Number(d.approvedAtMs || 0) >= _resetAt))
         .reduce((s, d) => s + Number(d.amount || 0), 0);
       const totalRevokedDep = state.deposits
-        .filter(d => d.revoked && (!_resetAt || Number(d.revokedAtMs || 0) >= _resetAt))
+        .filter(d => !d.isWheelPrize && d.revoked && (!_resetAt || Number(d.revokedAtMs || 0) >= _resetAt))
         .reduce((s, d) => s + Number(d.amount || 0), 0);
       const pendingDep = state.deposits.filter(d => !d.approved && !d.rejected && !d.revoked).length;
       const soldAccs = state.accounts.filter(a => a.sold);
@@ -5048,32 +5049,35 @@ service cloud.firestore {
         ? `<p class="text-xs text-slate-400">Chưa có yêu cầu nạp tiền.</p>`
         : state.deposits.map(d => {
           const isCard = d.method === "card";
+          const isWheel = d.isWheelPrize === true || d.method === "wheel";
           const statusBadge = d.revoked
             ? `<div class="text-right">
-                <span class="px-2 py-1 rounded-lg bg-rose-500/20 text-rose-300 text-xs font-bold">Đã thu hồi tiền</span>
+                <span class="px-2 py-1 rounded-lg bg-rose-500/20 text-rose-300 text-xs font-bold">${isWheel ? "Đã thu hồi thưởng" : "Đã thu hồi tiền"}</span>
                 ${d.revokedReason ? `<div class="text-[10px] text-slate-400 mt-1">${esc(d.revokedReason)}</div>` : ""}
                </div>`
             : d.rejected
             ? `<span class="text-xs font-bold text-rose-400">Đã từ chối (Sai thẻ)</span>`
             : d.approved
             ? `<div class="flex items-center gap-2">
-                <span class="text-xs font-bold text-emerald-400">Đã duyệt</span>
-                <button class="adm-revoke-dep px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition" data-id="${esc(d.id)}">Thu hồi tiền</button>
+                <span class="text-xs font-bold ${isWheel ? "text-fuchsia-300" : "text-emerald-400"}">${isWheel ? "Đã cộng thưởng" : "Đã duyệt"}</span>
+                <button class="adm-revoke-dep px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition" data-id="${esc(d.id)}">${isWheel ? "Thu hồi thưởng" : "Thu hồi tiền"}</button>
                </div>`
             : `<div class="flex gap-1.5">
                 <button class="adm-approve-dep px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 text-xs font-extrabold" data-id="${esc(d.id)}">Duyệt + Tiền</button>
                 <button class="adm-reject-dep px-2.5 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 text-xs font-bold" data-id="${esc(d.id)}">Từ chối</button>
                </div>`;
           return `
-            <div class="p-3 rounded-xl bg-void/70 border ${isCard ? "border-amber-500/40" : "border-purple-900/50"} flex flex-wrap items-center justify-between gap-2">
+            <div class="p-3 rounded-xl bg-void/70 border ${isWheel ? "border-fuchsia-500/45" : (isCard ? "border-amber-500/40" : "border-purple-900/50")} flex flex-wrap items-center justify-between gap-2">
               <div class="space-y-0.5">
                 <div class="font-bold text-white text-xs">
-                  ${isCard ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 mr-1">THẺ CÀO</span>` : `<span class="px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 mr-1">BANK QR</span>`}
-                  ${esc(d.username)} • Thực nhận: <span class="text-amber-400">${fmt(d.amount)}</span>
+                  ${isWheel ? `<span class="px-1.5 py-0.5 rounded bg-fuchsia-500/25 text-fuchsia-300 mr-1">🎡 VQMM</span>` : (isCard ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 mr-1">THẺ CÀO</span>` : `<span class="px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 mr-1">BANK QR</span>`)}
+                  ${esc(d.username)} • ${isWheel ? "Trúng thưởng:" : "Thực nhận:"} <span class="text-amber-400">${fmt(d.amount)}</span>
                 </div>
-                ${isCard
-                  ? `<div class="text-[11px] text-emerald-300 font-mono select-all">${esc(d.cardType)} ${fmt(d.cardAmount)} • Seri: <strong>${esc(d.cardSeri)}</strong> • Mã: <strong>${esc(d.cardPin)}</strong></div>`
-                  : `<div class="text-[11px] text-purple-300">Nội dung CK: <code>${esc(d.note)}</code></div>`
+                ${isWheel
+                  ? `<div class="text-[11px] text-fuchsia-300">${esc(d.note || d.prizeLabel || "Tiền thưởng Vòng Quay May Mắn")}</div>`
+                  : (isCard
+                    ? `<div class="text-[11px] text-emerald-300 font-mono select-all">${esc(d.cardType)} ${fmt(d.cardAmount)} • Seri: <strong>${esc(d.cardSeri)}</strong> • Mã: <strong>${esc(d.cardPin)}</strong></div>`
+                    : `<div class="text-[11px] text-purple-300">Nội dung CK: <code>${esc(d.note)}</code></div>`)
                 }
                 <div class="text-[10px] text-slate-400">${esc(d.time)}</div>
               </div>
@@ -5102,9 +5106,9 @@ service cloud.firestore {
         document.getElementById("revoke-dep-info").innerHTML = `
           <div>Khách hàng: <strong class="text-white">${esc(dep.username)}</strong></div>
           <div>Số tiền thu hồi: <strong class="text-rose-400">-${fmt(dep.amount)}</strong></div>
-          <div class="text-slate-400">${dep.method === "card" ? `Thẻ ${esc(dep.cardType)} • Seri: ${esc(dep.cardSeri)}` : `Bank QR • ND: ${esc(dep.note)}`}</div>
+          <div class="text-slate-400">${dep.isWheelPrize || dep.method === "wheel" ? `Thưởng VQMM • ${esc(dep.note || dep.prizeLabel || "")}` : (dep.method === "card" ? `Thẻ ${esc(dep.cardType)} • Seri: ${esc(dep.cardSeri)}` : `Bank QR • ND: ${esc(dep.note)}`)}</div>
         `;
-        document.getElementById("revoke-reason-input").value = "Phê duyệt nhầm / Giao dịch không hợp lệ";
+        document.getElementById("revoke-reason-input").value = (dep.isWheelPrize || dep.method === "wheel") ? "Thu hồi tiền thưởng VQMM" : "Phê duyệt nhầm / Giao dịch không hợp lệ";
         document.getElementById("revoke-dep-modal").classList.remove("hidden");
       }));
       dBox.querySelectorAll(".adm-approve-dep").forEach(b => b.addEventListener("click", async () => {
