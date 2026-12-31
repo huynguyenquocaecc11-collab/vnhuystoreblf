@@ -1314,6 +1314,7 @@
                 <span>Duyệt Nạp tiền</span>
                 <span id="adm-tab-dep-badge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black">0</span>
               </button>
+              <button data-admtab="biz" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-card text-slate-300 inline-flex items-center gap-1.5"><span>📈 Kinh doanh</span></button>
               <button data-admtab="users" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-card text-slate-300">Khách hàng & Ban Acc</button>
               <button data-admtab="chat" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-card text-slate-300 inline-flex items-center gap-1.5"><span>Chat CSKH</span><span id="adm-tab-chat-badge" class="hidden px-1.5 py-0.5 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-black">0</span></button>
               <button data-admtab="notice" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-card text-slate-300">Thông báo & Popup</button>
@@ -1746,6 +1747,106 @@
               <button type="submit" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:brightness-110 text-white font-bold text-sm transition">Lưu & Đồng bộ lịch Nghỉ đêm</button>
             </form>
           </div>
+          </div>
+
+          <!-- Admin Tab: Business Management & 30-Day Plan (zero extra Firebase reads) -->
+          <div id="adm-panel-biz" class="hidden space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-card border border-purple-800/50 rounded-2xl p-4">
+              <div>
+                <h3 class="font-black text-base text-white flex items-center gap-2">📈 Quản lý Kinh doanh & Kế hoạch 30 ngày</h3>
+                <p class="text-[11px] text-purple-200/80 mt-0.5">Tự tính trực tiếp từ dữ liệu shop đang mở — không tốn thêm băng thông Firebase.</p>
+              </div>
+              <div class="flex items-center gap-1.5 bg-void/80 border border-purple-900/60 p-1 rounded-xl">
+                <button type="button" id="biz-range-7" class="biz-range-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-fuchsia-600 text-white transition">7 ngày</button>
+                <button type="button" id="biz-range-30" class="biz-range-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition">30 ngày</button>
+              </div>
+            </div>
+
+            <!-- KPI Cards -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div class="bg-card border border-emerald-500/35 rounded-2xl p-4">
+                <div class="text-[11px] text-emerald-300 font-bold uppercase">Nạp thật (<span id="biz-kpi-days-1">7 ngày</span>)</div>
+                <div id="biz-kpi-deposit" class="text-lg sm:text-xl font-black text-white mt-1">0đ</div>
+                <div id="biz-kpi-deposit-sub" class="text-[10px] text-slate-400 mt-1">0 đơn đã duyệt</div>
+              </div>
+              <div class="bg-card border border-fuchsia-500/35 rounded-2xl p-4">
+                <div class="text-[11px] text-fuchsia-300 font-bold uppercase">Chi thưởng VQMM</div>
+                <div id="biz-kpi-wheel" class="text-lg sm:text-xl font-black text-fuchsia-300 mt-1">0đ</div>
+                <div id="biz-kpi-wheel-sub" class="text-[10px] text-slate-400 mt-1">0 lượt trúng tiền</div>
+              </div>
+              <div class="bg-card border border-amber-500/35 rounded-2xl p-4">
+                <div class="text-[11px] text-amber-300 font-bold uppercase">Lãi ròng thực tế</div>
+                <div id="biz-kpi-net" class="text-lg sm:text-xl font-black text-amber-400 mt-1">0đ</div>
+                <div id="biz-kpi-margin" class="text-[10px] text-slate-400 mt-1">Biên lợi nhuận: 0%</div>
+              </div>
+              <div class="bg-card border border-cyan-500/35 rounded-2xl p-4">
+                <div class="text-[11px] text-cyan-300 font-bold uppercase">Tỉ lệ chuyển đổi</div>
+                <div id="biz-kpi-conv" class="text-lg sm:text-xl font-black text-cyan-300 mt-1">0%</div>
+                <div id="biz-kpi-conv-sub" class="text-[10px] text-slate-400 mt-1">0 / 0 khách đã nạp</div>
+              </div>
+            </div>
+
+            <!-- Live SVG Chart -->
+            <div class="bg-card border border-purple-800/50 rounded-2xl p-4 sm:p-5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h4 class="font-bold text-sm text-white">Biểu đồ Nạp thật vs Chi thưởng VQMM theo ngày</h4>
+                <div class="flex items-center gap-3 text-[11px]">
+                  <span class="inline-flex items-center gap-1.5 text-emerald-300"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-400 inline-block"></span>Nạp thật</span>
+                  <span class="inline-flex items-center gap-1.5 text-fuchsia-300"><span class="w-2.5 h-2.5 rounded-sm bg-fuchsia-500 inline-block"></span>Thưởng VQMM</span>
+                </div>
+              </div>
+              <div id="biz-chart-tooltip" class="text-[11px] text-purple-200 bg-void/70 border border-purple-900/50 rounded-xl px-3 py-2">
+                Chạm hoặc di chuột vào cột ngày bất kỳ để xem số liệu chi tiết.
+              </div>
+              <div class="w-full overflow-x-auto pb-1">
+                <div id="biz-chart-wrap" class="min-w-[320px]"></div>
+              </div>
+            </div>
+
+            <!-- Bottom Grid: Revenue Breakdown + 30-Day Plan -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <!-- Revenue breakdown by category -->
+              <div class="bg-card border border-purple-800/50 rounded-2xl p-5 space-y-3">
+                <h4 class="font-bold text-sm text-white">Top mảng mang lại doanh thu (<span id="biz-top-days">7 ngày</span>)</h4>
+                <div id="biz-breakdown-list" class="space-y-3 text-xs"></div>
+                <div class="pt-2 border-t border-purple-900/50 flex justify-between text-xs text-slate-300">
+                  <span>Tổng giá trị đơn hàng phát sinh:</span>
+                  <strong id="biz-orders-total" class="text-amber-400">0đ</strong>
+                </div>
+              </div>
+
+              <!-- 30-Day Business Plan -->
+              <div class="bg-card border border-purple-800/50 rounded-2xl p-5 space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                  <h4 class="font-bold text-sm text-white">🎯 Kế hoạch 30 ngày tiếp theo</h4>
+                  <span id="biz-goal-pct-badge" class="px-2 py-0.5 rounded-full bg-fuchsia-500/20 text-fuchsia-300 text-[11px] font-black">0%</span>
+                </div>
+
+                <div class="space-y-2 bg-void/60 border border-purple-900/50 rounded-xl p-3.5">
+                  <label class="block text-[11px] text-purple-200 font-bold">Mục tiêu nạp thật 30 ngày (VNĐ):</label>
+                  <div class="flex gap-2">
+                    <input id="biz-goal-input" type="number" min="100000" step="100000" class="flex-1 bg-void border border-purple-800 rounded-xl px-3 py-2 text-sm text-white" placeholder="5000000" />
+                    <button id="btn-biz-save-goal" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition">Lưu</button>
+                  </div>
+                  <div class="w-full h-2.5 bg-purple-950/90 rounded-full overflow-hidden mt-2">
+                    <div id="biz-goal-bar" class="h-full bg-gradient-to-r from-fuchsia-500 via-purple-400 to-emerald-400 rounded-full transition-all duration-300" style="width:0%"></div>
+                  </div>
+                  <div class="flex flex-wrap justify-between gap-1 text-[11px] text-slate-300 pt-1">
+                    <span id="biz-goal-current">Hiện tại (30 ngày): 0đ</span>
+                    <span id="biz-goal-daily" class="text-amber-300 font-bold">Cần: 166.667đ/ngày</span>
+                  </div>
+                </div>
+
+                <div class="space-y-2">
+                  <div class="text-xs font-bold text-purple-200">Checklist hành động 30 ngày (lưu riêng trên máy Admin):</div>
+                  <form id="biz-task-form" class="flex gap-2">
+                    <input id="biz-task-input" type="text" placeholder="Thêm việc cần làm (VD: Nhập 10 acc BF max level)..." class="flex-1 bg-void border border-purple-800 rounded-xl px-3 py-2 text-xs text-white" />
+                    <button type="submit" class="px-3 py-2 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-xs font-bold transition">+ Thêm</button>
+                  </form>
+                  <div id="biz-task-list" class="space-y-1.5 max-h-52 overflow-y-auto pr-1 text-xs"></div>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div id="adm-panel-sync" class="hidden max-w-3xl bg-card border border-purple-800/50 rounded-2xl p-5 space-y-4 text-sm text-slate-300">
@@ -4485,9 +4586,10 @@ service cloud.firestore {
       document.querySelectorAll(".adm-tab-btn").forEach(b => {
         const t = b.getAttribute("data-admtab");
         const active = t === state.adminTab;
-        b.className = `adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold ${(t === "deposit" || t === "chat" || t === "robux" || t === "boosting" || t === "gamepass" || t === "maintenance") ? "inline-flex items-center gap-1.5 " : ""}${active ? "bg-fuchsia-600 text-white" : "bg-card text-slate-300"}`;
+        b.className = `adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold ${(t === "deposit" || t === "chat" || t === "robux" || t === "boosting" || t === "gamepass" || t === "maintenance" || t === "biz") ? "inline-flex items-center gap-1.5 " : ""}${active ? "bg-fuchsia-600 text-white" : "bg-card text-slate-300"}`;
         document.getElementById(`adm-panel-${t}`).classList.toggle("hidden", !active);
       });
+      if (state.adminTab === "biz" && typeof renderAdminBizPanel === "function") renderAdminBizPanel();
 
       // Auto monthly reset on the 1st of each month
       const _now = new Date();
@@ -5290,6 +5392,318 @@ service cloud.firestore {
     }
 
     // --- SEASONAL PARTICLES EFFECT (Snow / Sakura Petals / Sun Bubbles / Maple Leaves) ---
+    // --- ADMIN BUSINESS MANAGEMENT & 30-DAY PLAN ---
+    const BIZ_PLAN_KEY = "huystore_biz_plan_v1";
+    const DEFAULT_BIZ_PLAN = {
+      goal30: 5000000,
+      rangeDays: 7,
+      tasks: [
+        { id: "t1", text: "Kiểm tra & bổ sung acc hot mỗi thứ 6 trước cuối tuần", done: false },
+        { id: "t2", text: "Tạo mã giảm giá 10% (số lượng giới hạn) kéo khách quay lại", done: false },
+        { id: "t3", text: "Rà soát tỉ lệ trúng VQMM & tiền thưởng để giữ biên lãi > 70%", done: false },
+        { id: "t4", text: "Đăng bài/clip showcase Gói Quay Giáng Sinh & acc VIP lên TikTok/Zalo", done: false }
+      ]
+    };
+
+    function loadBizPlan() {
+      try {
+        const raw = localStorage.getItem(BIZ_PLAN_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_BIZ_PLAN));
+        const parsed = JSON.parse(raw);
+        return {
+          goal30: Math.max(100000, Number(parsed.goal30) || 5000000),
+          rangeDays: parsed.rangeDays === 30 ? 30 : 7,
+          tasks: Array.isArray(parsed.tasks) ? parsed.tasks : JSON.parse(JSON.stringify(DEFAULT_BIZ_PLAN.tasks))
+        };
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_BIZ_PLAN));
+      }
+    }
+
+    function saveBizPlan(plan) {
+      try { localStorage.setItem(BIZ_PLAN_KEY, JSON.stringify(plan)); } catch (e) {}
+    }
+
+    function parseViTimeToMs(str) {
+      if (!str) return 0;
+      const s = String(str).trim();
+      const d = Date.parse(s);
+      if (!isNaN(d) && d > 1600000000000) return d;
+      // Match vi-VN format like "21:30:10 31/12/2026" or "31/12/2026, 21:30:10"
+      const m = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      if (m) {
+        const day = Number(m[1]), mon = Number(m[2]) - 1, yr = Number(m[3]);
+        return new Date(yr, mon, day, 12, 0, 0).getTime();
+      }
+      return 0;
+    }
+
+    function getLocalDayKey(ms) {
+      const d = new Date(ms);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function getDayShortLabel(ms) {
+      const d = new Date(ms);
+      return `${d.getDate()}/${d.getMonth() + 1}`;
+    }
+
+    function renderAdminBizPanel() {
+      const panel = document.getElementById("adm-panel-biz");
+      if (!panel) return;
+      const plan = loadBizPlan();
+      const days = plan.rangeDays === 30 ? 30 : 7;
+
+      // Range buttons styling
+      document.querySelectorAll(".biz-range-btn").forEach(btn => {
+        const is7 = btn.id === "biz-range-7";
+        const active = (is7 && days === 7) || (!is7 && days === 30);
+        btn.className = `biz-range-btn px-3 py-1.5 rounded-lg text-xs font-bold transition ${active ? "bg-fuchsia-600 text-white" : "text-slate-300 hover:text-white"}`;
+      });
+
+      const daysLabel = `${days} ngày`;
+      const elD1 = document.getElementById("biz-kpi-days-1");
+      if (elD1) elD1.textContent = daysLabel;
+      const elTopD = document.getElementById("biz-top-days");
+      if (elTopD) elTopD.textContent = daysLabel;
+
+      // Build day buckets for last `days` days (always also compute 30-day deposit for goal)
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const bucketMap = {};
+      const dayKeys = [];
+      for (let i = days - 1; i >= 0; i--) {
+        const t = todayStart - i * 86400000;
+        const k = getLocalDayKey(t);
+        dayKeys.push(k);
+        bucketMap[k] = { key: k, label: getDayShortLabel(t), dep: 0, wheel: 0, depCount: 0, wheelCount: 0 };
+      }
+      const cutoffRangeMs = todayStart - (days - 1) * 86400000;
+      const cutoff30Ms = todayStart - 29 * 86400000;
+
+      let totalDep = 0, depCount = 0;
+      let totalWheel = 0, wheelCount = 0;
+      let dep30 = 0;
+      const paidUsersSet = new Set();
+
+      (state.deposits || []).forEach(d => {
+        if (!d || !d.approved || d.revoked) return;
+        const amt = Number(d.amount || 0);
+        if (amt <= 0) return;
+        const isWheel = d.isWheelPrize === true || d.method === "wheel";
+        if (!isWheel) {
+          paidUsersSet.add(d.uid || d.username);
+        }
+        const ts = Number(d.approvedAtMs || 0) || parseViTimeToMs(d.time);
+        const key = ts ? getLocalDayKey(ts) : "";
+        if (!isWheel && ts >= cutoff30Ms) dep30 += amt;
+        if (ts >= cutoffRangeMs && bucketMap[key]) {
+          if (isWheel) {
+            bucketMap[key].wheel += amt;
+            bucketMap[key].wheelCount += 1;
+            totalWheel += amt;
+            wheelCount += 1;
+          } else {
+            bucketMap[key].dep += amt;
+            bucketMap[key].depCount += 1;
+            totalDep += amt;
+            depCount += 1;
+          }
+        }
+      });
+
+      const net = totalDep - totalWheel;
+      const margin = totalDep > 0 ? Math.round((net / totalDep) * 100) : 0;
+      const totalUsers = (state.users || []).length;
+      const convPct = totalUsers > 0 ? Math.round((paidUsersSet.size / totalUsers) * 100) : 0;
+
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt("biz-kpi-deposit", fmt(totalDep));
+      setTxt("biz-kpi-deposit-sub", `${depCount} đơn nạp đã duyệt`);
+      setTxt("biz-kpi-wheel", fmt(totalWheel));
+      setTxt("biz-kpi-wheel-sub", `${wheelCount} lượt trúng tiền`);
+      setTxt("biz-kpi-net", fmt(net));
+      const netEl = document.getElementById("biz-kpi-net");
+      if (netEl) netEl.className = `text-lg sm:text-xl font-black mt-1 ${net >= 0 ? "text-amber-400" : "text-rose-400"}`;
+      setTxt("biz-kpi-margin", `Biên lợi nhuận: ${totalDep > 0 ? margin + "%" : "—"}`);
+      setTxt("biz-kpi-conv", `${convPct}%`);
+      setTxt("biz-kpi-conv-sub", `${paidUsersSet.size} / ${totalUsers} khách đã nạp`);
+
+      // Interactive SVG Chart
+      const chartWrap = document.getElementById("biz-chart-wrap");
+      if (chartWrap) {
+        const series = dayKeys.map(k => bucketMap[k]);
+        const maxVal = Math.max(10000, ...series.map(s => Math.max(s.dep, s.wheel)));
+        const chartW = Math.max(360, days === 30 ? 740 : 480);
+        const chartH = 190;
+        const padL = 10, padR = 10, padT = 18, padB = 28;
+        const plotW = chartW - padL - padR;
+        const plotH = chartH - padT - padB;
+        const slotW = plotW / series.length;
+        const barW = Math.max(3, Math.min(18, (slotW * 0.68) / 2));
+
+        let gridLines = "";
+        for (let g = 0; g <= 3; g++) {
+          const y = padT + (plotH * g) / 3;
+          gridLines += `<line x1="${padL}" y1="${y}" x2="${chartW - padR}" y2="${y}" stroke="rgba(168,85,247,0.18)" stroke-dasharray="3,3" />`;
+        }
+
+        let barsSvg = "";
+        series.forEach((s, i) => {
+          const cx = padL + i * slotW + slotW / 2;
+          const hDep = s.dep > 0 ? Math.max(3, (s.dep / maxVal) * plotH) : 0;
+          const hWh = s.wheel > 0 ? Math.max(3, (s.wheel / maxVal) * plotH) : 0;
+          const yDep = padT + plotH - hDep;
+          const yWh = padT + plotH - hWh;
+          const showLbl = days === 7 || i % 4 === 0 || i === series.length - 1;
+          barsSvg += `<g class="biz-bar-group" style="cursor:pointer" data-label="${esc(s.label)}" data-dep="${s.dep}" data-wheel="${s.wheel}" data-dc="${s.depCount}" data-wc="${s.wheelCount}">` +
+            `<rect x="${cx - slotW / 2}" y="${padT}" width="${slotW}" height="${plotH + 20}" fill="transparent" />` +
+            (hDep > 0 ? `<rect x="${cx - barW - 1}" y="${yDep}" width="${barW}" height="${hDep}" rx="2" fill="#34d399" />` : `<rect x="${cx - barW - 1}" y="${padT + plotH - 1}" width="${barW}" height="1" fill="rgba(52,211,153,0.22)" />`) +
+            (hWh > 0 ? `<rect x="${cx + 1}" y="${yWh}" width="${barW}" height="${hWh}" rx="2" fill="#d946ef" />` : `<rect x="${cx + 1}" y="${padT + plotH - 1}" width="${barW}" height="1" fill="rgba(217,70,239,0.22)" />`) +
+            (showLbl ? `<text x="${cx}" y="${chartH - 8}" text-anchor="middle" fill="#cbd5e1" font-size="9" font-family="system-ui">${esc(s.label)}</text>` : "") +
+            `</g>`;
+        });
+
+        chartWrap.innerHTML = `<svg viewBox="0 0 ${chartW} ${chartH}" class="w-full h-auto block">${gridLines}${barsSvg}</svg>`;
+        const tip = document.getElementById("biz-chart-tooltip");
+        chartWrap.querySelectorAll(".biz-bar-group").forEach(g => {
+          const show = () => {
+            if (!tip) return;
+            const lbl = g.getAttribute("data-label");
+            const dp = Number(g.getAttribute("data-dep") || 0);
+            const wh = Number(g.getAttribute("data-wheel") || 0);
+            const dc = g.getAttribute("data-dc");
+            const wc = g.getAttribute("data-wc");
+            tip.innerHTML = `Ngày <strong class="text-white">${esc(lbl)}</strong> • Nạp thật: <strong class="text-emerald-300">${fmt(dp)}</strong> (${dc} đơn) • Thưởng VQMM: <strong class="text-fuchsia-300">${fmt(wh)}</strong> (${wc} lượt) • Lãi ngày: <strong class="${dp - wh >= 0 ? "text-amber-300" : "text-rose-400"}">${fmt(dp - wh)}</strong>`;
+          };
+          g.addEventListener("mouseenter", show);
+          g.addEventListener("click", show);
+        });
+      }
+
+      // Breakdown by revenue stream
+      let revAcc = 0, revFruit = 0, revBoost = 0, revRbx = 0;
+      const serviceIds = new Set();
+      (state.boostingOrders || []).forEach(b => {
+        if (!b) return;
+        serviceIds.add(b.id);
+        if (b.status === "refunded" || b.status === "cancelled") return;
+        const ts = Number(b.at || 0) || parseViTimeToMs(b.time);
+        if (ts < cutoffRangeMs) return;
+        const amt = Number(b.total || b.price || 0);
+        const isFruit = b.category === "fruitspin" || String(b.code || "").startsWith("QUAY") || /giáng sinh|quay trái/i.test(String(b.summary || ""));
+        if (isFruit) revFruit += amt; else revBoost += amt;
+      });
+      (state.robuxOrders || []).forEach(r => {
+        if (!r) return;
+        serviceIds.add(r.id);
+        if (r.status === "refunded" || r.status === "cancelled") return;
+        const ts = Number(r.at || 0) || parseViTimeToMs(r.time);
+        if (ts < cutoffRangeMs) return;
+        revRbx += Number(r.total || r.price || 0);
+      });
+      (state.orders || []).forEach(o => {
+        if (!o || serviceIds.has(o.id)) return;
+        const ts = Number(o.at || 0) || parseViTimeToMs(o.time);
+        if (ts < cutoffRangeMs) return;
+        revAcc += Number(o.total || 0);
+      });
+
+      const streams = [
+        { name: "Bán Acc Game", val: revAcc, color: "bg-cyan-400" },
+        { name: "Gói Quay Giáng Sinh", val: revFruit, color: "bg-fuchsia-500" },
+        { name: "Cày Thuê Blox Fruits", val: revBoost, color: "bg-emerald-400" },
+        { name: "Robux & Gamepass", val: revRbx, color: "bg-amber-400" }
+      ].sort((a, b) => b.val - a.val);
+      const totalOrdersRev = streams.reduce((s, x) => s + x.val, 0);
+      const bdList = document.getElementById("biz-breakdown-list");
+      if (bdList) {
+        bdList.innerHTML = streams.map(s => {
+          const pct = totalOrdersRev > 0 ? Math.round((s.val / totalOrdersRev) * 100) : 0;
+          return `
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-200 font-semibold">${esc(s.name)}</span>
+                <span class="text-white font-bold">${fmt(s.val)} <span class="text-slate-400 font-normal">(${pct}%)</span></span>
+              </div>
+              <div class="w-full h-2 bg-void rounded-full overflow-hidden">
+                <div class="h-full ${s.color} rounded-full transition-all" style="width:${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+      setTxt("biz-orders-total", fmt(totalOrdersRev));
+
+      // 30-day goal progress
+      const goalInput = document.getElementById("biz-goal-input");
+      if (goalInput && document.activeElement !== goalInput) goalInput.value = plan.goal30;
+      const pctGoal = Math.min(100, plan.goal30 > 0 ? Math.round((dep30 / plan.goal30) * 100) : 0);
+      const bar = document.getElementById("biz-goal-bar");
+      if (bar) bar.style.width = `${pctGoal}%`;
+      setTxt("biz-goal-pct-badge", `${pctGoal}%`);
+      setTxt("biz-goal-current", `Hiện tại (30 ngày): ${fmt(dep30)}`);
+      const remain = Math.max(0, plan.goal30 - dep30);
+      const dailyNeed = Math.ceil(plan.goal30 / 30);
+      setTxt("biz-goal-daily", remain === 0 ? "🎉 Đã đạt mục tiêu!" : `Trung bình: ${fmt(dailyNeed)}/ngày`);
+
+      // Checklist render
+      const tList = document.getElementById("biz-task-list");
+      if (tList) {
+        tList.innerHTML = plan.tasks.length === 0
+          ? `<p class="text-slate-500 text-xs">Chưa có việc nào. Thêm kế hoạch ở ô trên nhé!</p>`
+          : plan.tasks.map(t => `
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-void/70 border border-purple-900/40">
+              <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
+                <input type="checkbox" class="biz-task-toggle accent-emerald-400 shrink-0" data-id="${esc(t.id)}" ${t.done ? "checked" : ""} />
+                <span class="${t.done ? "line-through text-slate-500" : "text-slate-200"} break-words">${esc(t.text)}</span>
+              </label>
+              <button type="button" class="biz-task-del text-rose-400 hover:text-rose-300 text-xs font-bold px-1.5 shrink-0" data-id="${esc(t.id)}" title="Xóa">✕</button>
+            </div>
+          `).join("");
+
+        tList.querySelectorAll(".biz-task-toggle").forEach(cb => cb.addEventListener("change", () => {
+          const p = loadBizPlan();
+          const item = p.tasks.find(x => x.id === cb.getAttribute("data-id"));
+          if (item) { item.done = cb.checked; saveBizPlan(p); renderAdminBizPanel(); }
+        }));
+        tList.querySelectorAll(".biz-task-del").forEach(btn => btn.addEventListener("click", () => {
+          const p = loadBizPlan();
+          p.tasks = p.tasks.filter(x => x.id !== btn.getAttribute("data-id"));
+          saveBizPlan(p);
+          renderAdminBizPanel();
+        }));
+      }
+    }
+
+    function initBizPlanEvents() {
+      const r7 = document.getElementById("biz-range-7");
+      const r30 = document.getElementById("biz-range-30");
+      if (r7) r7.addEventListener("click", () => { const p = loadBizPlan(); p.rangeDays = 7; saveBizPlan(p); renderAdminBizPanel(); });
+      if (r30) r30.addEventListener("click", () => { const p = loadBizPlan(); p.rangeDays = 30; saveBizPlan(p); renderAdminBizPanel(); });
+      const btnGoal = document.getElementById("btn-biz-save-goal");
+      if (btnGoal) btnGoal.addEventListener("click", () => {
+        const val = Math.max(100000, Number(document.getElementById("biz-goal-input").value) || 5000000);
+        const p = loadBizPlan();
+        p.goal30 = val;
+        saveBizPlan(p);
+        renderAdminBizPanel();
+        toast(`Đã lưu mục tiêu 30 ngày: ${fmt(val)}`, "success");
+      });
+      const formTask = document.getElementById("biz-task-form");
+      if (formTask) formTask.addEventListener("submit", e => {
+        e.preventDefault();
+        const inp = document.getElementById("biz-task-input");
+        const txt = (inp.value || "").trim();
+        if (!txt) return;
+        const p = loadBizPlan();
+        p.tasks.unshift({ id: "t-" + Date.now(), text: txt, done: false });
+        saveBizPlan(p);
+        inp.value = "";
+        renderAdminBizPanel();
+      });
+    }
+
     function initSnow() {
       const canvas = document.getElementById("snow-canvas");
       const ctx = canvas.getContext("2d");
@@ -6434,6 +6848,7 @@ service cloud.firestore {
         }
       });
       document.getElementById("adm-user-search").addEventListener("input", () => renderAdmin());
+      if (typeof initBizPlanEvents === "function") initBizPlanEvents();
 
       document.getElementById("btn-admin-logout").addEventListener("click", async () => {
         try { if (window.firebase && firebase.apps.length) await firebase.auth().signOut(); } catch (e) {}
