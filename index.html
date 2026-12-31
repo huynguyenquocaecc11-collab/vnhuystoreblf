@@ -5427,13 +5427,18 @@ service cloud.firestore {
     function parseViTimeToMs(str) {
       if (!str) return 0;
       const s = String(str).trim();
-      const d = Date.parse(s);
-      if (!isNaN(d) && d > 1600000000000) return d;
-      // Match vi-VN format like "21:30:10 31/12/2026" or "31/12/2026, 21:30:10"
+      // Check Vietnamese DD/MM/YYYY FIRST so Date.parse() doesn't misread it as MM/DD/YYYY
       const m = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
       if (m) {
         const day = Number(m[1]), mon = Number(m[2]) - 1, yr = Number(m[3]);
-        return new Date(yr, mon, day, 12, 0, 0).getTime();
+        if (mon >= 0 && mon <= 11 && day >= 1 && day <= 31) {
+          return new Date(yr, mon, day, 12, 0, 0).getTime();
+        }
+      }
+      // ISO string fallback (e.g. "2026-12-31T12:00:00Z")
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+        const d = Date.parse(s);
+        if (!isNaN(d) && d > 1600000000000) return d;
       }
       return 0;
     }
@@ -8026,51 +8031,122 @@ service cloud.firestore {
           renderAll();
         });
 
-        fbRtdb.ref("shop_public/main").on("value", (snapshot) => {
-          const d = snapshot.val();
-          if (d) {
-            if (Array.isArray(d.categories) && d.categories.length > 0) state.categories = d.categories;
-            if (Array.isArray(d.wheelPrizes) && d.wheelPrizes.length >= 2) state.wheelPrizes = d.wheelPrizes;
-            if (typeof d.spinCost === "number") state.spinCost = d.spinCost;
-            if (typeof d.cardRate === "number") state.cardRate = d.cardRate;
-            if (typeof d.wheelNote === "string") state.wheelNote = d.wheelNote;
-            state.accounts = dedupeAccountsById((Array.isArray(d.accounts) ? d.accounts : []).map(a => ({
-              ...a,
-              sold: a.unlimited ? false : Boolean(a.sold || (state.soldIds && state.soldIds[a.id]))
-            })));
-            state.vouchers = Array.isArray(d.vouchers) ? d.vouchers : [];
-            if (typeof d.noticeBar === "string") state.noticeBar = d.noticeBar;
-            if (typeof d.popupNotice === "string") {
-              state.popupNotice = d.popupNotice;
-              const popupBodyEl = document.getElementById("popup-notice-body");
-              if (popupBodyEl) popupBodyEl.textContent = state.popupNotice;
-            }
-            if (typeof d.faqText === "string") state.faqText = d.faqText;
-            if (typeof d.shopClosed === "boolean") state.shopClosed = d.shopClosed;
-            if (typeof d.shopCloseReason === "string") state.shopCloseReason = d.shopCloseReason;
-            if (typeof d.shopCloseFrom === "string") state.shopCloseFrom = d.shopCloseFrom;
-            if (typeof d.shopOpenAt === "string") state.shopOpenAt = d.shopOpenAt;
-            if (typeof d.nightModeEnabled === "boolean") state.nightModeEnabled = d.nightModeEnabled;
-            if (typeof d.nightWeekdayClose === "string") state.nightWeekdayClose = d.nightWeekdayClose;
-            if (typeof d.nightWeekendClose === "string") state.nightWeekendClose = d.nightWeekendClose;
-            if (typeof d.nightOpenTime === "string") state.nightOpenTime = d.nightOpenTime;
-            if (typeof d.robuxRatePrice === "number") state.robuxRatePrice = d.robuxRatePrice;
-            if (typeof d.robuxRateAmount === "number") state.robuxRateAmount = d.robuxRateAmount;
-            if (typeof d.robuxMin === "number") state.robuxMin = d.robuxMin;
-            if (typeof d.robuxNote === "string") state.robuxNote = d.robuxNote;
-            if (Array.isArray(d.boostingPackages) && d.boostingPackages.length > 0) state.boostingPackages = d.boostingPackages;
-            if (typeof d.statsMonthKey === "string") state.statsMonthKey = d.statsMonthKey;
-            if (typeof d.statsResetAt === "number") state.statsResetAt = d.statsResetAt;
-            if (typeof d.seasonTheme === "string") state.seasonTheme = d.seasonTheme;
-            if (typeof d.xmasTheme === "boolean") state.xmasTheme = d.xmasTheme;
-            if (typeof d.fruitSpinEnabled === "boolean") state.fruitSpinEnabled = d.fruitSpinEnabled;
-            state.imagesSplit = false;
-            saveState();
-            try { applyXmasTheme(); } catch (e) { console.error("applyXmasTheme:", e); }
-            try { renderAll(); } catch (e) { console.error("renderAll:", e); }
+        // --- BANDWIDTH-SAVING INDEXEDDB CACHE FOR shop_public/main (~95-99% less Firebase downloads) ---
+        const applyPublicShopData = (d) => {
+          if (!d) return;
+          if (Array.isArray(d.categories) && d.categories.length > 0) state.categories = d.categories;
+          if (Array.isArray(d.wheelPrizes) && d.wheelPrizes.length >= 2) state.wheelPrizes = d.wheelPrizes;
+          if (typeof d.spinCost === "number") state.spinCost = d.spinCost;
+          if (typeof d.cardRate === "number") state.cardRate = d.cardRate;
+          if (typeof d.wheelNote === "string") state.wheelNote = d.wheelNote;
+          state.accounts = dedupeAccountsById((Array.isArray(d.accounts) ? d.accounts : []).map(a => ({
+            ...a,
+            sold: a.unlimited ? false : Boolean(a.sold || (state.soldIds && state.soldIds[a.id]))
+          })));
+          state.vouchers = Array.isArray(d.vouchers) ? d.vouchers : [];
+          if (typeof d.noticeBar === "string") state.noticeBar = d.noticeBar;
+          if (typeof d.popupNotice === "string") {
+            state.popupNotice = d.popupNotice;
+            const popupBodyEl = document.getElementById("popup-notice-body");
+            if (popupBodyEl) popupBodyEl.textContent = state.popupNotice;
           }
-        }, (err) => {
-          toast("Lỗi đọc Firebase RTDB: " + err.message, "error");
+          if (typeof d.faqText === "string") state.faqText = d.faqText;
+          if (typeof d.shopClosed === "boolean") state.shopClosed = d.shopClosed;
+          if (typeof d.shopCloseReason === "string") state.shopCloseReason = d.shopCloseReason;
+          if (typeof d.shopCloseFrom === "string") state.shopCloseFrom = d.shopCloseFrom;
+          if (typeof d.shopOpenAt === "string") state.shopOpenAt = d.shopOpenAt;
+          if (typeof d.nightModeEnabled === "boolean") state.nightModeEnabled = d.nightModeEnabled;
+          if (typeof d.nightWeekdayClose === "string") state.nightWeekdayClose = d.nightWeekdayClose;
+          if (typeof d.nightWeekendClose === "string") state.nightWeekendClose = d.nightWeekendClose;
+          if (typeof d.nightOpenTime === "string") state.nightOpenTime = d.nightOpenTime;
+          if (typeof d.robuxRatePrice === "number") state.robuxRatePrice = d.robuxRatePrice;
+          if (typeof d.robuxRateAmount === "number") state.robuxRateAmount = d.robuxRateAmount;
+          if (typeof d.robuxMin === "number") state.robuxMin = d.robuxMin;
+          if (typeof d.robuxNote === "string") state.robuxNote = d.robuxNote;
+          if (Array.isArray(d.boostingPackages) && d.boostingPackages.length > 0) state.boostingPackages = d.boostingPackages;
+          if (typeof d.statsMonthKey === "string") state.statsMonthKey = d.statsMonthKey;
+          if (typeof d.statsResetAt === "number") state.statsResetAt = d.statsResetAt;
+          if (typeof d.seasonTheme === "string") state.seasonTheme = d.seasonTheme;
+          if (typeof d.xmasTheme === "boolean") state.xmasTheme = d.xmasTheme;
+          if (typeof d.fruitSpinEnabled === "boolean") state.fruitSpinEnabled = d.fruitSpinEnabled;
+          state.imagesSplit = false;
+          saveState();
+          try { applyXmasTheme(); } catch (e) { console.error("applyXmasTheme:", e); }
+          try { renderAll(); } catch (e) { console.error("renderAll:", e); }
+        };
+
+        const openShopCacheDb = () => new Promise((resolve) => {
+          try {
+            if (!window.indexedDB) return resolve(null);
+            const req = indexedDB.open("huystore_cache_v1", 1);
+            req.onupgradeneeded = () => {
+              const idb = req.result;
+              if (!idb.objectStoreNames.contains("kv")) idb.createObjectStore("kv");
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(null);
+          } catch (e) { resolve(null); }
+        });
+        const idbGetCache = async (key) => {
+          const idb = await openShopCacheDb();
+          if (!idb) return null;
+          return new Promise((resolve) => {
+            try {
+              const tx = idb.transaction("kv", "readonly");
+              const req = tx.objectStore("kv").get(key);
+              req.onsuccess = () => resolve(req.result || null);
+              req.onerror = () => resolve(null);
+            } catch (e) { resolve(null); }
+          });
+        };
+        const idbSetCache = async (key, val) => {
+          const idb = await openShopCacheDb();
+          if (!idb) return;
+          try {
+            const tx = idb.transaction("kv", "readwrite");
+            tx.objectStore("kv").put(val, key);
+          } catch (e) {}
+        };
+
+        let cachedUpdatedAt = 0;
+        let hasCachedShop = false;
+        let fetchInFlight = false;
+
+        const fetchFullShopPublicOnce = () => {
+          if (fetchInFlight) return;
+          fetchInFlight = true;
+          fbRtdb.ref("shop_public/main").once("value").then((snapshot) => {
+            fetchInFlight = false;
+            const d = snapshot.val();
+            if (d) {
+              cachedUpdatedAt = Number(d.updatedAt || Date.now());
+              hasCachedShop = true;
+              idbSetCache("shop_public_main", { updatedAt: cachedUpdatedAt, data: d });
+              applyPublicShopData(d);
+            }
+          }).catch((err) => {
+            fetchInFlight = false;
+            toast("Lỗi đọc Firebase RTDB: " + err.message, "error");
+          });
+        };
+
+        // 1. Load instant local IndexedDB cache (0 bytes from Firebase)
+        idbGetCache("shop_public_main").then((cached) => {
+          if (cached && cached.data) {
+            cachedUpdatedAt = Number(cached.updatedAt || 0);
+            hasCachedShop = true;
+            applyPublicShopData(cached.data);
+          }
+          // 2. Listen ONLY to the tiny ~13-byte updatedAt timestamp
+          fbRtdb.ref("shop_public/main/updatedAt").on("value", (tsSnap) => {
+            const remoteTs = Number(tsSnap.val() || 0);
+            // Download full shop_public/main ONLY if never cached OR Admin pushed a newer version
+            if (!hasCachedShop || !remoteTs || remoteTs !== cachedUpdatedAt) {
+              fetchFullShopPublicOnce();
+            }
+          }, (err) => {
+            if (!hasCachedShop) toast("Lỗi đọc Firebase RTDB: " + err.message, "error");
+          });
         });
       } catch (e) {
         toast("Lỗi khởi tạo Firebase Realtime DB: " + e.message, "error");
