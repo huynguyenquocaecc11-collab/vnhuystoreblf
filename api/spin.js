@@ -147,6 +147,23 @@ module.exports = async (req, res) => {
     let finalBalance = 0;
     let finalFreeSpins = 0;
 
+    // Anti-clone check: free spins are only usable after at least 1 approved real deposit
+    let hasRealDeposit = false;
+    if (Number(user.freeSpins || 0) > 0) {
+      const depsSnap = await db.ref("deposits").once("value");
+      const allDeps = depsSnap.val() || {};
+      hasRealDeposit = Object.values(allDeps).some(d =>
+        d &&
+        typeof d === "object" &&
+        d.uid === uid &&
+        d.approved === true &&
+        d.revoked !== true &&
+        d.isWheelPrize !== true &&
+        d.method !== "wheel" &&
+        Number(d.amount || 0) > 0
+      );
+    }
+
     // Atomic transaction: deduct cost / freeSpin AND add won money / spins in one step
     const txRes = await db.ref("users/" + uid).transaction((current) => {
       if (!current) return current;
@@ -154,7 +171,7 @@ module.exports = async (req, res) => {
       const curSpins = Number(current.freeSpins || 0);
       const curBal = Number(current.balance || 0);
 
-      if (curSpins > 0) {
+      if (curSpins > 0 && hasRealDeposit) {
         paidWith = "freeSpin";
         current.freeSpins = curSpins - 1 + prizeSpins;
         current.balance = curBal + prizeMoney;
@@ -162,6 +179,9 @@ module.exports = async (req, res) => {
         paidWith = "balance";
         current.freeSpins = curSpins + prizeSpins;
         current.balance = curBal - spinCost + prizeMoney;
+      } else if (curSpins > 0 && !hasRealDeposit) {
+        paidWith = "need_deposit";
+        return; // abort
       } else {
         paidWith = "insufficient";
         return; // abort
@@ -171,7 +191,14 @@ module.exports = async (req, res) => {
       return current;
     });
 
-    if (!txRes.committed || paidWith === "insufficient") {
+    if (!txRes.committed || paidWith === "need_deposit") {
+      if (paidWith === "need_deposit") {
+        return res.status(400).json({
+          ok: false,
+          code: "DEPOSIT_REQUIRED_FOR_FREE_SPIN",
+          error: "Tài khoản cần nạp tiền thật ít nhất 1 lần (đã duyệt) để mở khóa lượt quay miễn phí!"
+        });
+      }
       return res.status(400).json({
         ok: false,
         code: "INSUFFICIENT_BALANCE",
@@ -188,6 +215,27 @@ module.exports = async (req, res) => {
         finalWonVouchers.push({ code: wonCode, type: "percent", value: pct });
         await db.ref("users/" + uid + "/wonVouchers").set(finalWonVouchers);
       }
+    }
+
+    // Log money prize into deposits/ so Admin can view & revoke it anytime (no Rules change needed)
+    let prizeRecordId = null;
+    if (prizeMoney > 0) {
+      prizeRecordId = "vqmm-" + Date.now() + "-" + Math.floor(Math.random() * 1000);
+      const vnTime = new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+      await db.ref("deposits/" + prizeRecordId).set({
+        id: prizeRecordId,
+        uid,
+        username: user.username || "Khách",
+        method: "wheel",
+        isWheelPrize: true,
+        prizeLabel: String(prize.label || `+${prizeMoney.toLocaleString("vi-VN")}đ`),
+        amount: prizeMoney,
+        note: `Trúng thưởng VQMM: ${prize.label || (prizeMoney.toLocaleString("vi-VN") + "đ")}`,
+        approved: true,
+        approvedAtMs: Date.now(),
+        revoked: false,
+        time: vnTime
+      }).catch((e) => console.error("log wheel prize deposit err:", e && e.message));
     }
 
     const bigWin = isBigWinPrize(prize);
