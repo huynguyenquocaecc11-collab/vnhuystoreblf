@@ -8130,23 +8130,36 @@ service cloud.firestore {
           });
         };
 
+        // Bulletproof boot: never let IndexedDB block Firebase shop_public/main
+        let _shopMetaListenerStarted = false;
+        const startShopMetaListener = () => {
+          if (_shopMetaListenerStarted) return;
+          _shopMetaListenerStarted = true;
+          fbRtdb.ref("shop_public/main/updatedAt").on("value", (tsSnap) => {
+            const remoteTs = Number(tsSnap.val() || 0);
+            if (!hasCachedShop || !remoteTs || remoteTs !== cachedUpdatedAt) {
+              fetchFullShopPublicOnce();
+            }
+          }, (err) => {
+            if (!hasCachedShop) fetchFullShopPublicOnce();
+          });
+        };
+
+        // Guard: if IndexedDB hangs or is slow (>1.2s), start Firebase listener immediately anyway
+        const _idbGuard = setTimeout(startShopMetaListener, 1200);
+
         // 1. Load instant local IndexedDB cache (0 bytes from Firebase)
         idbGetCache("shop_public_main").then((cached) => {
+          clearTimeout(_idbGuard);
           if (cached && cached.data) {
             cachedUpdatedAt = Number(cached.updatedAt || 0);
             hasCachedShop = true;
             applyPublicShopData(cached.data);
           }
-          // 2. Listen ONLY to the tiny ~13-byte updatedAt timestamp
-          fbRtdb.ref("shop_public/main/updatedAt").on("value", (tsSnap) => {
-            const remoteTs = Number(tsSnap.val() || 0);
-            // Download full shop_public/main ONLY if never cached OR Admin pushed a newer version
-            if (!hasCachedShop || !remoteTs || remoteTs !== cachedUpdatedAt) {
-              fetchFullShopPublicOnce();
-            }
-          }, (err) => {
-            if (!hasCachedShop) toast("Lỗi đọc Firebase RTDB: " + err.message, "error");
-          });
+          startShopMetaListener();
+        }).catch(() => {
+          clearTimeout(_idbGuard);
+          startShopMetaListener();
         });
       } catch (e) {
         toast("Lỗi khởi tạo Firebase Realtime DB: " + e.message, "error");
