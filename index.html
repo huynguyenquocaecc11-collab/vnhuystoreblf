@@ -1393,6 +1393,7 @@
               <div>
                 <label class="block text-xs text-purple-300 mb-1">Chọn ảnh chính từ thư viện máy:</label>
                 <input id="adm-img-file" type="file" accept="image/*" class="w-full text-xs text-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-fuchsia-600 file:text-white file:font-bold" />
+                <input id="adm-img-url" type="url" placeholder="Hoặc dán link ảnh (ImgBB/GitHub https://...) — tiết kiệm 99% Firebase!" class="mt-1.5 w-full bg-void border border-emerald-600/50 rounded-xl px-3 py-2 text-xs text-white" />
                 <img id="adm-img-preview" src="" alt="Xem trước ảnh" class="hidden mt-2 w-full h-28 object-cover rounded-xl border border-fuchsia-500/40" />
               </div>
               <div>
@@ -3132,8 +3133,9 @@ service cloud.firestore {
       if (!accId || !fbRtdb) return;
       const a = state.accounts.find(x => x.id === accId);
       if (!a) return;
-      if (a.img && String(a.img).length > 0) return;
       if (!a.hasSplitImg) return;
+      const _hasMain = Boolean(a.img && String(a.img).length > 0);
+      if (_hasMain && accImgCache[accId] && Array.isArray(accImgCache[accId].extraImgs)) return;
       if (accImgCache[accId] || accImgPending[accId]) return;
       accImgPending[accId] = true;
       fbRtdb.ref("account_images/" + accId).once("value").then(snap => {
@@ -4436,6 +4438,7 @@ service cloud.firestore {
       if (formEl) formEl.reset();
       document.getElementById("adm-img-preview").classList.add("hidden");
       document.getElementById("adm-img-preview").src = "";
+      const _iu = document.getElementById("adm-img-url"); if (_iu) _iu.value = "";
       renderAdmExtraPreview();
       document.getElementById("adm-acc-form-title").textContent = "+ Đăng Acc Mới (Lấy ảnh từ máy)";
       document.getElementById("adm-acc-submit-btn").textContent = "Đăng lên Shop";
@@ -6971,9 +6974,20 @@ service cloud.firestore {
           state.accounts[idx] = updatedAcc;
           accImgCache[updatedAcc.id] = { img: updatedAcc.img || "", extraImgs: Array.isArray(updatedAcc.extraImgs) ? updatedAcc.extraImgs : [] };
           saveState();
-          if (fbRtdb && firebase.auth().currentUser && firebase.auth().currentUser.email === "huynguyenquocaecc11@gmail.com") {
-            if (accUser && accPass) {
-              fbRtdb.ref("acc_secrets/" + updatedAcc.id).set({ accUser, accPass }).catch(() => {});
+          if (fbRtdb) {
+            const _curAdm = firebase.auth().currentUser;
+            if (_curAdm && _curAdm.email === "huynguyenquocaecc11@gmail.com") {
+              if (accUser && accPass) {
+                fbRtdb.ref("acc_secrets/" + updatedAcc.id).set({ accUser, accPass }).catch((err) => {
+                  toast("Lỗi lưu TK/MK vào acc_secrets: " + (err && err.message ? err.message : err), "error");
+                });
+              }
+              const hasB64Extra = Array.isArray(updatedAcc.extraImgs) && updatedAcc.extraImgs.some(u => typeof u === "string" && u.startsWith("data:image"));
+              if (hasB64Extra) {
+                fbRtdb.ref("account_images/" + updatedAcc.id).set({ img: "", extraImgs: updatedAcc.extraImgs }).catch(() => {});
+              }
+            } else if (accUser || accPass) {
+              toast("Chưa đăng nhập đúng Gmail Admin — TK/MK KHÔNG được lưu lên Firebase!", "error");
             }
           }
           resetAdmAccForm();
@@ -7033,11 +7047,31 @@ service cloud.firestore {
         resetAdmAccForm();
         renderAll();
         accImgCache[newAcc.id] = { img: newAcc.img || "", extraImgs: Array.isArray(newAcc.extraImgs) ? newAcc.extraImgs : [] };
-        if (fbRtdb && firebase.auth().currentUser && firebase.auth().currentUser.email === "huynguyenquocaecc11@gmail.com") {
-          fbRtdb.ref("acc_secrets/" + newAcc.id).set({ accUser: secUser, accPass: secPass }).catch(() => {});
+        if (fbRtdb) {
+          const _curAdmNew = firebase.auth().currentUser;
+          if (_curAdmNew && _curAdmNew.email === "huynguyenquocaecc11@gmail.com") {
+            fbRtdb.ref("acc_secrets/" + newAcc.id).set({ accUser: secUser, accPass: secPass }).catch((err) => {
+              toast("Lỗi lưu TK/MK vào acc_secrets: " + (err && err.message ? err.message : err), "error");
+            });
+            const hasB64ExtraNew = Array.isArray(newAcc.extraImgs) && newAcc.extraImgs.some(u => typeof u === "string" && u.startsWith("data:image"));
+            if (hasB64ExtraNew) {
+              fbRtdb.ref("account_images/" + newAcc.id).set({ img: "", extraImgs: newAcc.extraImgs }).catch(() => {});
+            }
+          } else if (!unlimited) {
+            return toast("Vui lòng đăng nhập đúng Gmail Admin trong tab Firebase trước khi đăng acc để lưu TK/MK!", "error");
+          }
         }
         pushPublicStateToFirebase(false);
         toast(`Đã đăng bán ${newAcc.code} thành công!`, "success");
+      });
+
+      document.getElementById("adm-img-url")?.addEventListener("input", e => {
+        const val = (e.target.value || "").trim();
+        const prev = document.getElementById("adm-img-preview");
+        if (/^https?:\/\//i.test(val)) {
+          pendingAccImgData = val;
+          if (prev) { prev.src = val; prev.classList.remove("hidden"); }
+        }
       });
 
       // Helper to compress any selected image to lightweight JPEG
@@ -7048,12 +7082,12 @@ service cloud.firestore {
           img.onload = () => {
             try {
               const canvas = document.createElement("canvas");
-              const maxW = 600;
+              const maxW = 480;
               const scale = Math.min(1, maxW / img.width);
               canvas.width = Math.max(1, Math.round(img.width * scale));
               canvas.height = Math.max(1, Math.round(img.height * scale));
               canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-              cb(canvas.toDataURL("image/jpeg", 0.78));
+              cb(canvas.toDataURL("image/jpeg", 0.58));
             } catch (err) {
               toast("Không xử lý được ảnh này!", "error");
             } finally {
@@ -8190,7 +8224,16 @@ service cloud.firestore {
         categories: state.categories,
         wheelPrizes: state.wheelPrizes,
         spinCost: state.spinCost,
-        accounts: state.accounts,
+        accounts: (state.accounts || []).map(a => {
+          const extras = Array.isArray(a.extraImgs) ? a.extraImgs : [];
+          const hasB64Extra = extras.some(u => typeof u === "string" && u.startsWith("data:image"));
+          const urlOnlyExtras = extras.filter(u => typeof u === "string" && !u.startsWith("data:image"));
+          return {
+            ...a,
+            extraImgs: urlOnlyExtras,
+            hasSplitImg: Boolean(a.hasSplitImg || hasB64Extra)
+          };
+        }),
         seasonTheme: getActiveSeason(),
         xmasTheme: getActiveSeason() === "winter",
         fruitSpinEnabled: state.fruitSpinEnabled !== false,
