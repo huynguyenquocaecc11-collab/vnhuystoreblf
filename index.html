@@ -8217,9 +8217,10 @@ service cloud.firestore {
         return toast("Bạn cần đăng nhập Admin bằng huynguyenquocaecc11@gmail.com để đồng bộ!", "error");
       }
       if (!_shopPublicLoadedFromCloud) {
-        if (showMsg) toast("Chưa tải xong dữ liệu shop từ Firebase — tạm chặn ghi đè để bảo vệ dữ liệu!", "error");
+        toast("Chưa tải xong dữ liệu từ Firebase — tạm CHƯA đồng bộ! Đợi 3 giây rồi bấm lại nhé.", "error");
         return;
       }
+      const _pushTs = Date.now();
       fbRtdb.ref("shop_public/main").set({
         categories: state.categories,
         wheelPrizes: state.wheelPrizes,
@@ -8257,7 +8258,7 @@ service cloud.firestore {
         boostingPackages: state.boostingPackages || DEFAULT_BOOSTING_PACKAGES,
         statsMonthKey: state.statsMonthKey || null,
         statsResetAt: Number(state.statsResetAt || 0),
-        updatedAt: Date.now()
+        updatedAt: _pushTs
       }).then(() => {
         if (showMsg) toast("Đã đồng bộ dữ liệu lên Realtime Database cho mọi máy khách!", "success");
       }).catch((err) => {
