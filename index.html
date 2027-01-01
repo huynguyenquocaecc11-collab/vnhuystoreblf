@@ -2579,6 +2579,16 @@ service cloud.firestore {
       if (state.walletLogs.length > 200) state.walletLogs.length = 200;
     }
 
+    function notifyAdminExternal(type, title, details) {
+      try {
+        fetch("/api/notify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ type, title, details })
+        }).catch(() => {});
+      } catch (e) {}
+    }
+
     function playAdminBell() {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -6360,6 +6370,7 @@ service cloud.firestore {
         state.deposits.unshift(depObj);
         if (fbRtdb && firebase.auth().currentUser) {
           fbRtdb.ref("deposits/" + depObj.id).set(depObj).catch(err => console.warn("RTDB card dep:", err));
+        notifyAdminExternal("deposit_card", "🃏 Đơn Nạp Thẻ Cào Mới!", `Khách: ${depObj.username} | ${depObj.cardType} ${fmt(depObj.cardAmount)} | Thực nhận: ${fmt(depObj.amount)}`);
           if (typeof window._syncCustomerOrderAndDepWatchers === "function") window._syncCustomerOrderAndDepWatchers();
         }
         e.target.reset();
@@ -6410,6 +6421,7 @@ service cloud.firestore {
         state.deposits.unshift(depObj);
         if (fbRtdb && firebase.auth().currentUser) {
           fbRtdb.ref("deposits/" + depObj.id).set(depObj).catch(err => console.warn("RTDB deposit:", err));
+        notifyAdminExternal("deposit_bank", "💰 Đơn Nạp Bank QR Mới!", `Khách: ${depObj.username} | Số tiền: ${fmt(depObj.amount)} | ND: ${depObj.note}`);
           if (typeof window._syncCustomerOrderAndDepWatchers === "function") window._syncCustomerOrderAndDepWatchers();
         }
         state.depCode = Math.floor(1000 + Math.random() * 9000);
@@ -6793,6 +6805,7 @@ service cloud.firestore {
           state.robuxOrders.unshift(gpRecord);
           if (fbRtdb && uid) {
             fbRtdb.ref("robux_orders/" + ordId).set(gpRecord).catch(() => {});
+          notifyAdminExternal("order_robux", "🎁 Đơn Gamepass / Perm Mới!", `Khách: ${gpRecord.username} | ${gpRecord.itemName || ordCode} | ${fmt(gpRecord.total)}`);
           }
         }
         if (total > 0) {
@@ -7538,6 +7551,7 @@ service cloud.firestore {
           if (fbRtdb && uid) {
             fbRtdb.ref("orders/" + uid + "/" + ordId).set(newOrder).catch(() => {});
             fbRtdb.ref("robux_orders/" + ordId).set(rbxRecord).catch(() => {});
+          notifyAdminExternal("order_robux", "💎 Đơn Robux Mới!", `Khách: ${rbxRecord.username} | ${Number(rbxRecord.robuxAmount || 0).toLocaleString("vi-VN")} R$ | ${fmt(rbxRecord.total)}`);
             if (typeof window._syncCustomerOrderAndDepWatchers === "function") window._syncCustomerOrderAndDepWatchers();
           }
           saveState();
@@ -7706,6 +7720,7 @@ service cloud.firestore {
           state.boostingOrders.unshift(bstRecord);
           addWalletLog(u.username, -pkg.price, `Gói Quay Giáng Sinh ${ordCode}`, summaryText);
           pushPublicFeed(`🎁 ${maskName(u.username)} vừa đặt Gói Quay Giáng Sinh: ${pkg.name} (${fmt(pkg.price)})`, false);
+          notifyAdminExternal("order_fruit", "🎄 Đơn Gói Quay Giáng Sinh Mới!", `Khách: ${u.username} | ${pkg.name} | ${fmt(pkg.price)} | Roblox: ${robloxUser}`);
           if (fbRtdb && uid) {
             fbRtdb.ref("orders/" + uid + "/" + ordId).set(newOrder).catch(() => {});
             fbRtdb.ref("boosting_orders/" + ordId).set(bstRecord).catch(() => {});
@@ -7794,6 +7809,7 @@ service cloud.firestore {
           state.boostingOrders.unshift(bstRecord);
           addWalletLog(u.username, -sum.total, `Cày Thuê ${ordCode}`, summaryText);
           pushPublicFeed(`⚔️ ${maskName(u.username)} vừa đặt Cày Thuê: ${summaryText} (${fmt(sum.total)})`, false);
+          notifyAdminExternal("order_boost", "⚔️ Đơn Cày Thuê Mới!", `Khách: ${u.username} | ${summaryText} | ${fmt(sum.total)}`);
           if (fbRtdb && uid) {
             fbRtdb.ref("orders/" + uid + "/" + ordId).set(newOrder).catch(() => {});
             fbRtdb.ref("boosting_orders/" + ordId).set(bstRecord).catch(() => {});
