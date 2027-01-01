@@ -4601,7 +4601,12 @@ service cloud.firestore {
         state.statsMonthKey = _curMonthKey;
         state.statsResetAt = new Date(_now.getFullYear(), _now.getMonth(), 1).getTime();
         saveState();
-        if (state.adminLoggedIn && fbRtdb) pushPublicStateToFirebase(false);
+        if (state.adminLoggedIn && fbRtdb && firebase.auth().currentUser && firebase.auth().currentUser.email === "huynguyenquocaecc11@gmail.com") {
+          fbRtdb.ref("shop_public/main").update({
+            statsMonthKey: state.statsMonthKey,
+            statsResetAt: state.statsResetAt
+          }).catch(() => {});
+        }
       }
       const _resetAt = Number(state.statsResetAt || 0);
       const _periodLabel = document.getElementById("stat-period-label");
@@ -7830,6 +7835,7 @@ service cloud.firestore {
     }
 
     let fbRtdb = null;
+    let _shopPublicLoadedFromCloud = false;
     function initFirebaseRealtime() {
       if (!state.fbConfig || !window.firebase) return;
       try {
@@ -8034,6 +8040,7 @@ service cloud.firestore {
         // --- BANDWIDTH-SAVING INDEXEDDB CACHE FOR shop_public/main (~95-99% less Firebase downloads) ---
         const applyPublicShopData = (d) => {
           if (!d) return;
+          _shopPublicLoadedFromCloud = true;
           if (Array.isArray(d.categories) && d.categories.length > 0) state.categories = d.categories;
           if (Array.isArray(d.wheelPrizes) && d.wheelPrizes.length >= 2) state.wheelPrizes = d.wheelPrizes;
           if (typeof d.spinCost === "number") state.spinCost = d.spinCost;
@@ -8174,6 +8181,10 @@ service cloud.firestore {
       const user = firebase.auth().currentUser;
       if (!user || user.email !== "huynguyenquocaecc11@gmail.com") {
         return toast("Bạn cần đăng nhập Admin bằng huynguyenquocaecc11@gmail.com để đồng bộ!", "error");
+      }
+      if (!_shopPublicLoadedFromCloud) {
+        if (showMsg) toast("Chưa tải xong dữ liệu shop từ Firebase — tạm chặn ghi đè để bảo vệ dữ liệu!", "error");
+        return;
       }
       fbRtdb.ref("shop_public/main").set({
         categories: state.categories,
