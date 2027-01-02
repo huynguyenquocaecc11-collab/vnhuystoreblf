@@ -5298,9 +5298,10 @@ service cloud.firestore {
                   <div class="font-bold text-white">${esc(u.username)} • <span class="text-rose-400">${fmt(u.balance)}</span></div>
                   <div class="text-[11px] text-slate-300">${esc(remTxt)}</div>
                 </div>
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <button class="adm-add-bal-btn px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold transition" data-user="${esc(u.username)}">+ Cộng tiền</button>
                   ${u.banned
-                    ? `<button class="adm-unban-user px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-extrabold" data-user="${esc(u.username)}">Mở khóa (Unban)</button>`
+                    ? `<button class="adm-unban-user px-3 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-extrabold" data-user="${esc(u.username)}">Mở khóa (Unban)</button>`
                     : `<span class="px-2 py-1 rounded-lg bg-amber-500/20 text-amber-300 font-bold">Đang đếm 48h</span>
                        <button class="adm-ban-user px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-extrabold" data-user="${esc(u.username)}">Ban Acc</button>`
                   }
@@ -5329,6 +5330,7 @@ service cloud.firestore {
           toast(`Đã mở khóa tài khoản ${uname}!`, "success");
         }));
         negBox.querySelectorAll(".adm-ban-user").forEach(b => b.addEventListener("click", () => adminBanUser(b.getAttribute("data-user"))));
+        negBox.querySelectorAll(".adm-add-bal-btn").forEach(b => b.addEventListener("click", () => openAdmAddBalModal(b.getAttribute("data-user"))));
       }
 
       // All users list in "Khách hàng & Ban Acc" tab
@@ -5355,9 +5357,10 @@ service cloud.firestore {
                   </div>
                   <div class="text-[11px] text-slate-400">Số dư: <strong class="${isNeg ? "text-rose-400" : "text-amber-400"}">${fmt(u.balance)}</strong>${u.phone ? " • " + esc(u.phone) : ""}</div>
                 </div>
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <button class="adm-add-bal-btn px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold transition" data-user="${esc(u.username)}">+ Cộng tiền</button>
                   ${u.banned
-                    ? `<button class="adm-unban-user px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-extrabold" data-user="${esc(u.username)}">Mở khóa (Unban)</button>`
+                    ? `<button class="adm-unban-user px-3 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-extrabold" data-user="${esc(u.username)}">Mở khóa (Unban)</button>`
                     : `<button class="adm-ban-user px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-extrabold" data-user="${esc(u.username)}">Khóa Acc (Ban)</button>`
                   }
                 </div>
@@ -5365,6 +5368,7 @@ service cloud.firestore {
             `;
           }).join("");
         usersBox.querySelectorAll(".adm-ban-user").forEach(b => b.addEventListener("click", () => adminBanUser(b.getAttribute("data-user"))));
+        usersBox.querySelectorAll(".adm-add-bal-btn").forEach(b => b.addEventListener("click", () => openAdmAddBalModal(b.getAttribute("data-user"))));
         usersBox.querySelectorAll(".adm-unban-user").forEach(b => b.addEventListener("click", () => adminUnbanUser(b.getAttribute("data-user"))));
       }
 
@@ -5724,6 +5728,105 @@ service cloud.firestore {
         saveBizPlan(p);
         inp.value = "";
         renderAdminBizPanel();
+      });
+    }
+
+    // --- ADMIN ADD / ADJUST CUSTOMER BALANCE ---
+    let _admAddBalTarget = null;
+    function openAdmAddBalModal(username) {
+      const target = state.users.find(x => x.username === username);
+      if (!target) return toast("Không tìm thấy tài khoản khách!", "error");
+      _admAddBalTarget = target.username;
+      const curBal = Number(target.balance || 0);
+      const infoEl = document.getElementById("adm-add-bal-info");
+      if (infoEl) {
+        infoEl.innerHTML = `
+          <div>Khách hàng: <strong class="text-white">${esc(target.username)}</strong></div>
+          <div>Số dư hiện tại: <strong class="${curBal < 0 ? "text-rose-400" : "text-amber-400"}">${fmt(curBal)}</strong></div>
+        `;
+      }
+      const zeroBtn = document.getElementById("btn-add-bal-zero");
+      if (zeroBtn) {
+        if (curBal < 0) {
+          zeroBtn.classList.remove("hidden");
+          zeroBtn.textContent = `Bù về 0đ (+${fmt(Math.abs(curBal))})`;
+          zeroBtn.setAttribute("data-amt", String(Math.abs(curBal)));
+        } else {
+          zeroBtn.classList.add("hidden");
+        }
+      }
+      const amtInp = document.getElementById("adm-add-bal-amount");
+      if (amtInp) amtInp.value = curBal < 0 ? String(Math.abs(curBal)) : "";
+      const rsnInp = document.getElementById("adm-add-bal-reason");
+      if (rsnInp) rsnInp.value = curBal < 0 ? "Hoàn bù do thu hồi nhầm" : "Admin cộng số dư";
+      document.getElementById("adm-add-bal-modal")?.classList.remove("hidden");
+    }
+
+    function initAdmAddBalModal() {
+      const close = () => {
+        _admAddBalTarget = null;
+        document.getElementById("adm-add-bal-modal")?.classList.add("hidden");
+      };
+      document.getElementById("btn-close-add-bal")?.addEventListener("click", close);
+      document.getElementById("btn-cancel-add-bal")?.addEventListener("click", close);
+      document.querySelectorAll(".adm-bal-preset").forEach(btn => btn.addEventListener("click", () => {
+        const inp = document.getElementById("adm-add-bal-amount");
+        if (inp) inp.value = btn.getAttribute("data-amt") || "";
+      }));
+      document.getElementById("btn-add-bal-zero")?.addEventListener("click", e => {
+        const inp = document.getElementById("adm-add-bal-amount");
+        if (inp) inp.value = e.currentTarget.getAttribute("data-amt") || "";
+      });
+      document.getElementById("btn-confirm-add-bal")?.addEventListener("click", async () => {
+        const target = state.users.find(x => x.username === _admAddBalTarget);
+        if (!target) return close();
+        const delta = Math.round(Number(document.getElementById("adm-add-bal-amount")?.value || 0));
+        if (!delta || isNaN(delta)) return toast("Vui lòng nhập số tiền hợp lệ (khác 0)!", "error");
+        const reason = (document.getElementById("adm-add-bal-reason")?.value || "").trim() || "Admin cộng số dư";
+
+        const oldBal = Number(target.balance || 0);
+        const newBal = oldBal + delta;
+
+        if (fbRtdb) {
+          const curAdm = firebase.auth().currentUser;
+          if (!curAdm || curAdm.email !== "huynguyenquocaecc11@gmail.com") {
+            return toast("Vui lòng đăng nhập đúng Gmail Admin trên Firebase trước khi cộng tiền!", "error");
+          }
+          const uid = (target.uid && !String(target.uid).startsWith("local")) ? target.uid : null;
+          if (uid) {
+            try {
+              const balSnap = await fbRtdb.ref("users/" + uid + "/balance").once("value");
+              const liveBal = Number(balSnap.val() || 0);
+              const finalBal = liveBal + delta;
+              const patch = { balance: finalBal };
+              if (finalBal >= 0) {
+                patch.negativeSince = null;
+                patch.balanceWarning = null;
+              }
+              await fbRtdb.ref("users/" + uid).update(patch);
+              target.balance = finalBal;
+              target.lastFbBalance = finalBal;
+              if (finalBal >= 0) {
+                delete target.negativeSince;
+                delete target.balanceWarning;
+              }
+            } catch (err) {
+              return toast("Lỗi cập nhật số dư trên Firebase: " + (err && err.message ? err.message : err), "error");
+            }
+          } else {
+            target.balance = newBal;
+            if (newBal >= 0) { delete target.negativeSince; delete target.balanceWarning; }
+          }
+        } else {
+          target.balance = newBal;
+          if (newBal >= 0) { delete target.negativeSince; delete target.balanceWarning; }
+        }
+
+        addWalletLog(target.username, delta, delta > 0 ? "Admin cộng bù số dư" : "Admin trừ số dư", reason);
+        saveState();
+        close();
+        renderAll();
+        toast(`${delta > 0 ? "Đã cộng" : "Đã trừ"} ${fmt(Math.abs(delta))} cho ${target.username}! Số dư mới: ${fmt(target.balance)}`, "success");
       });
     }
 
@@ -6875,6 +6978,7 @@ service cloud.firestore {
       });
       document.getElementById("adm-user-search").addEventListener("input", () => renderAdmin());
       if (typeof initBizPlanEvents === "function") initBizPlanEvents();
+      if (typeof initAdmAddBalModal === "function") initAdmAddBalModal();
 
       document.getElementById("btn-admin-logout").addEventListener("click", async () => {
         try { if (window.firebase && firebase.apps.length) await firebase.auth().signOut(); } catch (e) {}
@@ -8330,5 +8434,32 @@ service cloud.firestore {
       if (_pm) _pm.classList.remove("hidden");
     }, 450);
   </script>
+  <!-- Admin Add/Adjust User Balance Modal -->
+  <div id="adm-add-bal-modal" class="hidden fixed inset-0 z-[120] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-card border border-emerald-500/45 rounded-2xl p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="font-black text-base text-white">💰 Cộng số dư cho khách</h3>
+        <button id="btn-close-add-bal" type="button" class="text-slate-400 hover:text-white text-lg font-bold px-2">✕</button>
+      </div>
+      <div id="adm-add-bal-info" class="p-3 rounded-xl bg-void/80 border border-purple-900/60 text-xs space-y-1"></div>
+      <div class="flex flex-wrap gap-1.5">
+        <button id="btn-add-bal-zero" type="button" class="hidden px-2.5 py-1.5 rounded-lg bg-amber-400 text-slate-950 text-xs font-extrabold">Bù về 0đ</button>
+        <button type="button" class="adm-bal-preset px-2.5 py-1.5 rounded-lg bg-void border border-purple-800 hover:border-emerald-400 text-xs font-bold text-emerald-300" data-amt="10000">+10k</button>
+        <button type="button" class="adm-bal-preset px-2.5 py-1.5 rounded-lg bg-void border border-purple-800 hover:border-emerald-400 text-xs font-bold text-emerald-300" data-amt="20000">+20k</button>
+        <button type="button" class="adm-bal-preset px-2.5 py-1.5 rounded-lg bg-void border border-purple-800 hover:border-emerald-400 text-xs font-bold text-emerald-300" data-amt="50000">+50k</button>
+        <button type="button" class="adm-bal-preset px-2.5 py-1.5 rounded-lg bg-void border border-purple-800 hover:border-emerald-400 text-xs font-bold text-emerald-300" data-amt="100000">+100k</button>
+      </div>
+      <div class="space-y-2">
+        <label class="block text-[11px] font-bold text-purple-200">Số tiền cộng (VNĐ) — nhập số âm nếu muốn trừ bớt:</label>
+        <input id="adm-add-bal-amount" type="number" step="1000" placeholder="VD: 20000" class="w-full bg-void border border-emerald-600/60 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white" />
+        <input id="adm-add-bal-reason" type="text" placeholder="Lý do (VD: Hoàn do thu hồi nhầm)" value="Admin cộng bù số dư" class="w-full bg-void border border-purple-800 rounded-xl px-3 py-2 text-xs text-white" />
+      </div>
+      <div class="flex gap-2">
+        <button id="btn-cancel-add-bal" type="button" class="flex-1 py-2.5 rounded-xl bg-void border border-purple-800 text-slate-300 text-xs font-bold">Hủy</button>
+        <button id="btn-confirm-add-bal" type="button" class="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition">Xác nhận cộng</button>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>
