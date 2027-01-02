@@ -2276,7 +2276,34 @@ service cloud.firestore {
     </div>
   </div>
 
-  <script>
+    <!-- Admin Add/Adjust User Balance Modal -->
+  <div id="adm-add-bal-modal" class="hidden fixed inset-0 z-[120] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-card border border-emerald-500/45 rounded-2xl p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="font-black text-base text-white">💰 Cộng số dư cho khách</h3>
+        <button id="btn-close-add-bal" type="button" class="text-slate-400 hover:text-white text-lg font-bold px-2">✕</button>
+      </div>
+      <div id="adm-add-bal-info" class="p-3 rounded-xl bg-void/80 border border-purple-900/60 text-xs space-y-1"></div>
+      <div class="flex flex-wrap gap-1.5">
+        <button id="btn-add-bal-zero" type="button" class="hidden px-2.5 py-1.5 rounded-lg bg-amber-400 text-slate-950 text-xs font-extrabold">Bù về 0đ</button>
+        <button type="button" class="adm-bal-preset px-2.5 py-1.5 rounded-lg bg-void border border-purple-800 hover:border-emerald-400 text-xs font-bold text-emerald-300" data-amt="10000">+10k</button>
+        <button type="button" class="adm-bal-preset px-2.5 py-1.5 rounded-lg bg-void border border-purple-800 hover:border-emerald-400 text-xs font-bold text-emerald-300" data-amt="20000">+20k</button>
+        <button type="button" class="adm-bal-preset px-2.5 py-1.5 rounded-lg bg-void border border-purple-800 hover:border-emerald-400 text-xs font-bold text-emerald-300" data-amt="50000">+50k</button>
+        <button type="button" class="adm-bal-preset px-2.5 py-1.5 rounded-lg bg-void border border-purple-800 hover:border-emerald-400 text-xs font-bold text-emerald-300" data-amt="100000">+100k</button>
+      </div>
+      <div class="space-y-2">
+        <label class="block text-[11px] font-bold text-purple-200">Số tiền cộng (VNĐ) — nhập số âm nếu muốn trừ bớt:</label>
+        <input id="adm-add-bal-amount" type="number" step="1000" placeholder="VD: 20000" class="w-full bg-void border border-emerald-600/60 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white" />
+        <input id="adm-add-bal-reason" type="text" placeholder="Lý do (VD: Hoàn do thu hồi nhầm)" value="Admin cộng bù số dư" class="w-full bg-void border border-purple-800 rounded-xl px-3 py-2 text-xs text-white" />
+      </div>
+      <div class="flex gap-2">
+        <button id="btn-cancel-add-bal" type="button" class="flex-1 py-2.5 rounded-xl bg-void border border-purple-800 text-slate-300 text-xs font-bold">Hủy</button>
+        <button id="btn-confirm-add-bal" type="button" class="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition">Xác nhận cộng</button>
+      </div>
+    </div>
+  </div>
+
+<script>
     const BASE_DOC_TITLE = document.title;
 
     // --- IMAGES ---
@@ -8434,32 +8461,5 @@ service cloud.firestore {
       if (_pm) _pm.classList.remove("hidden");
     }, 450);
   </script>
-  <!-- Admin Add/Adjust User Balance Modal -->
-  <div id="adm-add-bal-modal" class="hidden fixed inset-0 z-[120] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-sm bg-card border border-emerald-500/45 rounded-2xl p-5 space-y-4 shadow-2xl">
-      <div class="flex items-center justify-between">
-        <h3 class="font-black text-base text-white">💰 Cộng số dư cho khách</h3>
-        <button id="btn-close-add-bal" type="button" class="text-slate-400 hover:text-white text-lg font-bold px-2">✕</button>
-      </div>
-      <div id="adm-add-bal-info" class="p-3 rounded-xl bg-void/80 border border-purple-900/60 text-xs space-y-1"></div>
-      <div class="flex flex-wrap gap-1.5">
-        <button id="btn-add-bal-zero" type="button" class="hidden px-2.5 py-1.5 rounded-lg bg-amber-400 text-slate-950 text-xs font-extrabold">Bù về 0đ</button>
-        <button type="button" class="adm-bal-preset px-2.5 py-1.5 rounded-lg bg-void border border-purple-800 hover:border-emerald-400 text-xs font-bold text-emerald-300" data-amt="10000">+10k</button>
-        <button type="button" class="adm-bal-preset px-2.5 py-1.5 rounded-lg bg-void border border-purple-800 hover:border-emerald-400 text-xs font-bold text-emerald-300" data-amt="20000">+20k</button>
-        <button type="button" class="adm-bal-preset px-2.5 py-1.5 rounded-lg bg-void border border-purple-800 hover:border-emerald-400 text-xs font-bold text-emerald-300" data-amt="50000">+50k</button>
-        <button type="button" class="adm-bal-preset px-2.5 py-1.5 rounded-lg bg-void border border-purple-800 hover:border-emerald-400 text-xs font-bold text-emerald-300" data-amt="100000">+100k</button>
-      </div>
-      <div class="space-y-2">
-        <label class="block text-[11px] font-bold text-purple-200">Số tiền cộng (VNĐ) — nhập số âm nếu muốn trừ bớt:</label>
-        <input id="adm-add-bal-amount" type="number" step="1000" placeholder="VD: 20000" class="w-full bg-void border border-emerald-600/60 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white" />
-        <input id="adm-add-bal-reason" type="text" placeholder="Lý do (VD: Hoàn do thu hồi nhầm)" value="Admin cộng bù số dư" class="w-full bg-void border border-purple-800 rounded-xl px-3 py-2 text-xs text-white" />
-      </div>
-      <div class="flex gap-2">
-        <button id="btn-cancel-add-bal" type="button" class="flex-1 py-2.5 rounded-xl bg-void border border-purple-800 text-slate-300 text-xs font-bold">Hủy</button>
-        <button id="btn-confirm-add-bal" type="button" class="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition">Xác nhận cộng</button>
-      </div>
-    </div>
-  </div>
-
 </body>
 </html>
