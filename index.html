@@ -1882,12 +1882,14 @@
               <div class="text-xs font-bold text-cyan-300">Sao lưu & Khôi phục dữ liệu Shop (Backup JSON)</div>
               <p class="text-[11px] text-slate-400">Tải toàn bộ kho acc, danh mục, voucher, vòng quay & thông báo về máy để lưu trữ hoặc khôi phục lại bất cứ lúc nào.</p>
               <div class="flex flex-wrap items-center gap-2">
-                <button id="btn-export-backup" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition">⬇ Xuất file Backup (.json)</button>
+                <button id="btn-export-backup" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition">⬇ Xuất Backup công khai (.json)</button>
+                <button id="btn-export-full-backup" type="button" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs transition">🔐 Full Backup (kèm TK/MK)</button>
                 <label class="px-3.5 py-2 rounded-xl bg-purple-700 hover:bg-purple-600 text-white font-bold text-xs cursor-pointer transition">
                   ⬆ Nhập file Backup (.json)
                   <input id="inp-import-backup" type="file" accept=".json,application/json" class="hidden" />
                 </label>
               </div>
+              <p class="text-[11px] text-rose-300/90 font-semibold">⚠️ File <b>Full Backup</b> chứa toàn bộ Tài khoản/Mật khẩu (TK/MK) trong kho acc — tuyệt đối giữ kín, không gửi cho bất kỳ ai!</p>
             </div>
             <div class="space-y-2 pt-2 border-t border-purple-900/50">
               <div class="flex items-center justify-between">
@@ -5656,8 +5658,17 @@ service cloud.firestore {
         if (ts < cutoffRangeMs) return;
         revRbx += Number(r.total || r.price || 0);
       });
+      const seenAccOrderIds = new Set(serviceIds);
+      (state.salesLog || []).forEach(s => {
+        if (!s || !s.id || seenAccOrderIds.has(s.id)) return;
+        seenAccOrderIds.add(s.id);
+        const ts = Number(s.at || 0) || parseViTimeToMs(s.time);
+        if (ts < cutoffRangeMs) return;
+        revAcc += Number(s.total || 0);
+      });
       (state.orders || []).forEach(o => {
-        if (!o || serviceIds.has(o.id)) return;
+        if (!o || !o.id || seenAccOrderIds.has(o.id)) return;
+        seenAccOrderIds.add(o.id);
         const ts = Number(o.at || 0) || parseViTimeToMs(o.time);
         if (ts < cutoffRangeMs) return;
         revAcc += Number(o.total || 0);
@@ -6650,6 +6661,8 @@ service cloud.firestore {
                 unreadByAdmin: nextUnread,
                 unreadByUser: 0
               });
+              const chatPreview = text.length > 140 ? text.slice(0, 140) + "…" : text;
+              notifyAdminExternal("chat", "💬 Tin Nhắn CSKH Mới!", `Khách: ${uname} | Nội dung: ${chatPreview}`);
             } catch (err) {
               toast("Không gửi được tin nhắn (" + (err.code || err.message) + "). Kiểm tra Firebase Rules mục chats!", "error");
             }
@@ -6946,6 +6959,23 @@ service cloud.firestore {
         }
         pushPublicFeed(`🛒 ${maskName(u.username)} vừa mua ${orderItems.map(i => i.code).join(", ")} (${fmt(total)})`, false);
         state.orders.unshift(newOrder);
+        const regularBoughtItems = boughtItems.filter(a => !a.unlimited);
+        if (regularBoughtItems.length > 0) {
+          const accOnlyTotal = unlimitedItems.length === 0 ? total : regularBoughtItems.reduce((s, a) => s + getEffectivePrice(a), 0);
+          const accCodesStr = regularBoughtItems.map(i => i.code).join(", ");
+          notifyAdminExternal("order_acc", "🛒 Đơn Mua Acc Mới!", `Khách: ${u.username} | ${accCodesStr} | ${fmt(accOnlyTotal)}`);
+          if (fbRtdb) {
+            fbRtdb.ref("sales_log/" + newOrder.id).set({
+              id: newOrder.id,
+              code: newOrder.code,
+              username: u.username,
+              count: regularBoughtItems.length,
+              total: accOnlyTotal,
+              at: Date.now(),
+              time: new Date().toLocaleString("vi-VN")
+            }).catch(() => {});
+          }
+        }
         if (uid) {
           fbRtdb.ref("orders/" + uid + "/" + newOrder.id).set(newOrder).catch(() => {});
           if (unlimitedItems.length > 0 && typeof window._syncCustomerOrderAndDepWatchers === "function") {
@@ -7527,11 +7557,52 @@ service cloud.firestore {
         toast("Đã xuất file Backup JSON thành công!", "success");
       });
 
+      document.getElementById("btn-export-full-backup")?.addEventListener("click", async () => {
+        const curUser = (typeof firebase !== "undefined" && firebase.apps && firebase.apps.length) ? firebase.auth().currentUser : null;
+        if (!fbRtdb || !curUser || curUser.email !== "huynguyenquocaecc11@gmail.com") {
+          return toast("Chỉ tài khoản Admin Gmail (huynguyenquocaecc11@gmail.com) mới xuất được Full Backup kèm TK/MK!", "error");
+        }
+        try {
+          toast("Đang tải toàn bộ TK/MK từ Firebase...", "info");
+          const secSnap = await fbRtdb.ref("acc_secrets").once("value");
+          const accSecrets = secSnap.val() || {};
+          const backup = {
+            backupType: "full",
+            categories: state.categories,
+            wheelPrizes: state.wheelPrizes,
+            spinCost: state.spinCost,
+            cardRate: state.cardRate,
+            wheelNote: state.wheelNote,
+            accounts: dedupeAccountsById(state.accounts),
+            accSecrets,
+            vouchers: state.vouchers,
+            noticeBar: state.noticeBar,
+            popupNotice: state.popupNotice,
+            faqText: state.faqText,
+            statsMonthKey: state.statsMonthKey,
+            statsResetAt: state.statsResetAt,
+            exportedAt: new Date().toISOString()
+          };
+          const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `huygameshop_FULL_backup_${new Date().toISOString().slice(0, 10)}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          toast(`Đã xuất FULL Backup kèm ${Object.keys(accSecrets).length} bộ TK/MK! Hãy giữ file thật kín.`, "success");
+        } catch (err) {
+          toast("Lỗi tải TK/MK từ Firebase: " + (err.code || err.message), "error");
+        }
+      });
+
       document.getElementById("inp-import-backup").addEventListener("change", e => {
         const file = e.target.files[0];
         if (!file) return;
         const reader = new FileReader();
-        reader.onload = () => {
+        reader.onload = async () => {
           try {
             const data = JSON.parse(String(reader.result || "{}"));
             if (!Array.isArray(data.accounts) || !Array.isArray(data.categories)) {
@@ -7552,7 +7623,52 @@ service cloud.firestore {
             saveState();
             renderAll();
             pushPublicStateToFirebase(false);
-            toast("Đã khôi phục dữ liệu từ file Backup!", "success");
+
+            const secretsToRestore = {};
+            if (data.accSecrets && typeof data.accSecrets === "object") {
+              Object.entries(data.accSecrets).forEach(([id, sec]) => {
+                if (id && sec && typeof sec === "object" && (sec.accUser || sec.accPass)) {
+                  secretsToRestore[id] = {
+                    accUser: String(sec.accUser || ""),
+                    accPass: String(sec.accPass || ""),
+                    updatedAt: Date.now()
+                  };
+                }
+              });
+            }
+            data.accounts.forEach(acc => {
+              if (acc && acc.id && !secretsToRestore[acc.id] && (acc.accUser || acc.accPass)) {
+                secretsToRestore[acc.id] = {
+                  accUser: String(acc.accUser || ""),
+                  accPass: String(acc.accPass || ""),
+                  updatedAt: Date.now()
+                };
+              }
+            });
+            const secIds = Object.keys(secretsToRestore);
+            if (secIds.length > 0) {
+              const curUser = (typeof firebase !== "undefined" && firebase.apps && firebase.apps.length) ? firebase.auth().currentUser : null;
+              if (!fbRtdb || !curUser || curUser.email !== "huynguyenquocaecc11@gmail.com") {
+                toast(`Đã khôi phục kho acc công khai, nhưng CẦN đăng nhập Admin Gmail để khôi phục ${secIds.length} bộ TK/MK!`, "error");
+              } else {
+                let okCnt = 0, failCnt = 0;
+                for (const id of secIds) {
+                  try {
+                    await fbRtdb.ref("acc_secrets/" + id).set(secretsToRestore[id]);
+                    okCnt++;
+                  } catch (sErr) {
+                    failCnt++;
+                  }
+                }
+                if (failCnt === 0) {
+                  toast(`Đã khôi phục toàn bộ kho acc + ${okCnt} bộ TK/MK lên Firebase!`, "success");
+                } else {
+                  toast(`Đã khôi phục ${okCnt} bộ TK/MK (${failCnt} lỗi). Kiểm tra quyền Admin Gmail!`, "error");
+                }
+              }
+            } else {
+              toast("Đã khôi phục dữ liệu từ file Backup!", "success");
+            }
           } catch (err) {
             toast("Lỗi đọc file Backup JSON: " + err.message, "error");
           }
@@ -8045,6 +8161,11 @@ service cloud.firestore {
               state.robuxOrders = val ? Object.values(val).sort((a, b) => Number(b.at || 0) - Number(a.at || 0)) : [];
               saveState();
               renderAll();
+            }, () => {});
+            fbRtdb.ref("sales_log").limitToLast(500).on("value", (snap) => {
+              const val = snap.val();
+              state.salesLog = val ? Object.values(val).sort((a, b) => Number(b.at || 0) - Number(a.at || 0)) : [];
+              renderAdminBizPanel();
             }, () => {});
             fbRtdb.ref("deposits").on("value", (snap) => {
               const val = snap.val();
